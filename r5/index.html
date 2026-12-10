@@ -26956,7 +26956,7 @@ function installR5SearchableSelects(doc) {
                   data-demand-version="v1.7" data-demand-req-id="V3R5-6171"
                   data-demand-title="机柜上下电状态来源" data-demand-text="需求来源：V3R5-6171。||交互目的：选择机柜上下电状态的数据来源。||展示规则：勾选上下电状态后显示来源设置，默认从属性读取。||点击后行为：选择来源后，下拉框下方立即显示该来源的状态值，保存后更新机柜容量中的统计、列表和状态筛选。">
                   <label>
-                    <span>状态来源</span>
+                    <span>上下电状态来源</span>
                     <select data-capacity-power-source aria-describedby="pc-capacity-power-source-hint"${selection.powerStatus ? '' : ' disabled'}>
                       <option value="telemetry"${cfg.cabinetPowerStatusSource === 'telemetry' ? ' selected' : ''}>从采集测点读取</option>
                       <option value="attribute"${cfg.cabinetPowerStatusSource === 'attribute' ? ' selected' : ''}>从属性读取</option>
@@ -34984,7 +34984,10 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
                 kind: device.assetCategory.includes("交换机") ? "switch" : device.assetCategory.includes("存储") ? "storage" : "server",
                 brand: "", model: device.name, color: "#b6c6d3", status: "ok"
               }));
-              const reserved = inventory.reservedRows.map((device) => ({ name: device.name, uStart: device.startUNumber, uSize: device.uHeightNumber }));
+              const reserved = inventory.reservedRows.map((device) => ({
+                name: device.name, uStart: device.startUNumber, uSize: device.uHeightNumber,
+                orderNo: device.sourceOrder || ""
+              }));
               data[room][rackRow].push({
                 id: row.id, assetCode: row.assetCode, name: row.name,
                 room, row: rackRow, totalU: inventory.totalU, usedU: inventory.usedU,
@@ -35300,9 +35303,12 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
           openCabinetCapacityFromLedger(rowId) {
             if (!this.getRowById(VIEW_IDS.CABINET, rowId)) return;
             const detail = this.state.ui.detailPage;
+            const ledgerDetail = detail?.returnToCapacity
+              ? this.state.ui.cabinetCapacityNavigation?.ledgerDetail
+              : { ...detail };
             this.state.ui.cabinetCapacityNavigation = {
               focusId: rowId,
-              ledgerDetail: { ...detail }
+              ledgerDetail
             };
             this.setView(VIEW_IDS.CABINET_CAPACITY);
           }
@@ -35327,6 +35333,35 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             const cabinetDeviceContext = structuredClone(context);
             this.setView(VIEW_IDS.IT_FACILITY);
             this.openDetailPage(VIEW_IDS.IT_FACILITY, assetId, { returnToCapacity: true, cabinetDeviceContext });
+            return true;
+          }
+
+          openCabinetReservationOrder(cabinetId, orderNo, context) {
+            if (this.state.ui.currentView !== VIEW_IDS.CABINET_CAPACITY) return false;
+            const cabinet = this.getRowById(VIEW_IDS.CABINET, cabinetId);
+            const reservation = cabinet && this.getCabinetInventory(cabinet).reservedRows.find((row) => row.sourceOrder === orderNo);
+            if (!reservation) return false;
+            const viewId = VIEW_IDS.IT_RACK;
+            const workflow = this.ensureItAssetWorkflowState(viewId);
+            if (!workflow) return false;
+            // Demo reservations may have an order number without a separate workflow record.
+            workflow.reservationPreview = workflow.orders.some((order) => order.id === orderNo) ? null : {
+              id: orderNo,
+              name: reservation.name + "上架申请",
+              creator: reservation.reservedBy || "—",
+              createdAt: reservation.reservedAt || "—",
+              status: reservation.reservationStatus,
+              approver: "—",
+              executor: "—",
+              description: "预占位置 " + reservation.assetLocation + "，U位范围 " + reservation.uRange + "。",
+              assets: [{ ...reservation, status: reservation.assetStatus, rackPosition: reservation.assetLocation }]
+            };
+            workflow.returnContext = {
+              viewId: this.state.ui.currentView,
+              detailPage: this.state.ui.detailPage,
+              cabinetContext: structuredClone(context)
+            };
+            this.openSubmittedItAssetWorkflow(viewId, orderNo);
             return true;
           }
 
@@ -37549,7 +37584,6 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
                 mountedRows: inventory?.mountedRows || [],
                 reservedRows: inventory?.reservedRows || [],
                 summary: inventory,
-                power: inventory ? this.getCabinetPowerStats(row) : null,
                 rackUnits: inventory?.rackUnits || [],
                 uTitle: "U位管理",
                 uRows: cabinetUPositionRows
@@ -39089,7 +39123,10 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
           }
 
           getItAssetWorkflowOrder(viewId, orderId) {
-            return this.ensureItAssetWorkflowState(viewId)?.orders.find((item) => item.id === orderId) || null;
+            const workflow = this.ensureItAssetWorkflowState(viewId);
+            const preview = workflow?.reservationPreview;
+            return workflow?.orders.find((item) => item.id === orderId)
+              || (preview?.id === orderId ? preview : null) || null;
           }
 
           getFlowListPage(viewId, rows) {
@@ -39185,9 +39222,13 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             workflow.activeId = "";
             workflow.readonly = false;
             workflow.returnContext = null;
+            workflow.reservationPreview = null;
             if (returnContext?.viewId) {
               this.state.ui.currentView = returnContext.viewId;
               this.state.ui.detailPage = returnContext.detailPage || null;
+              if (returnContext.cabinetContext) {
+                this.state.ui.restoreCabinetDeviceContext = returnContext.cabinetContext;
+              }
             }
             this.emit();
           }
@@ -47350,7 +47391,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             const isExecutionNode = order.status === "待执行";
             const currentNode = isExecutionNode ? "执行完成" : order.status === "已完成" ? "流程结束" : config.title + "审核";
             const assignee = isExecutionNode ? order.executor : order.approver;
-            return `<div class="page-surface inbound-process-page"><div class="inbound-form-header"><button class="inbound-form-back" type="button" data-action="back-it-asset-workflow-list" data-view="${escapeHtml(viewId)}">← ${workflow.returnContext?.detailPage?.activeTab === "workOrders" ? "返回关联工单" : "返回列表"}</button><h1 class="inbound-form-heading">${escapeHtml(config.title)}</h1><div class="inbound-process-actions">${workflow.readonly ? "" : `<button class="btn" type="button" data-action="save-it-asset-workflow" data-view="${escapeHtml(viewId)}">保存</button>`}</div></div><div class="inbound-form-body"><section class="inbound-form-card"><div class="inbound-form-grid"><div class="inbound-form-label">${escapeHtml(config.orderLabel)}号</div><div class="inbound-form-value"><input value="${escapeHtml(order.id)}" readonly /></div><div class="inbound-form-label">创建人</div><div class="inbound-form-value"><input value="${escapeHtml(order.creator)}" readonly /></div><div class="inbound-form-label">创建时间</div><div class="inbound-form-value"><input value="${escapeHtml(order.createdAt)}" readonly /></div><div class="inbound-form-label">审核人</div><div class="inbound-form-value"><input value="${escapeHtml(order.approver)}" readonly /></div><div class="inbound-form-label">执行人</div><div class="inbound-form-value"><input value="${escapeHtml(order.executor)}" readonly /></div><div class="inbound-form-label">状态</div><div class="inbound-form-value"><input value="${escapeHtml(order.status)}" readonly /></div><div class="inbound-form-label">${escapeHtml(config.orderLabel)}名称</div><div class="inbound-form-value is-wide"><input value="${escapeHtml(order.name)}" readonly /></div><div class="inbound-form-label">描述</div><div class="inbound-form-value is-wide"><textarea readonly>${escapeHtml(order.description || "")}</textarea></div></div></section><section class="inbound-section"><div class="inbound-section-head"><strong>${escapeHtml(config.assetSection)}</strong></div>${this.renderItAssetWorkflowAssetTable(config, order.assets, false)}</section><section class="inbound-worklog"><div class="inbound-worklog-title">工作日志</div><label style="display:block;color:#445d75;font-size:12px;margin-bottom:6px;">处理意见</label><textarea placeholder="请输入意见...">${escapeHtml(order.processOpinion || order.executionResult || "")}</textarea><div class="inbound-worklog-foot"><button class="inbound-link-btn" type="button" data-action="it-asset-workflow-tool" data-view="${escapeHtml(viewId)}" data-label="选择文件">⌁ 选择文件</button><span>最多可上传5个，单个限制10M以内</span></div><div class="inbound-flow-panel"><div class="inbound-flow-step is-current"><span class="inbound-flow-dot"></span><span>当前节点：${escapeHtml(currentNode)}</span></div><div class="inbound-flow-step"><span class="inbound-flow-dot"></span><span>${order.status === "已完成" ? `完成时间：${escapeHtml(order.executedAt || "-")}` : `待办人：${escapeHtml(assignee)}`}</span></div><button class="btn btn-light" type="button" data-action="it-asset-workflow-tool" data-view="${escapeHtml(viewId)}" data-label="查看流程" style="margin-left:auto;">查看流程</button></div></section></div></div>`;
+            return `<div class="page-surface inbound-process-page"><div class="inbound-form-header"><button class="inbound-form-back" type="button" data-action="back-it-asset-workflow-list" data-view="${escapeHtml(viewId)}">← ${workflow.returnContext?.cabinetContext ? "返回机柜" : workflow.returnContext?.detailPage?.activeTab === "workOrders" ? "返回关联工单" : "返回列表"}</button><h1 class="inbound-form-heading">${escapeHtml(config.title)}</h1><div class="inbound-process-actions">${workflow.readonly ? "" : `<button class="btn" type="button" data-action="save-it-asset-workflow" data-view="${escapeHtml(viewId)}">保存</button>`}</div></div><div class="inbound-form-body"><section class="inbound-form-card"><div class="inbound-form-grid"><div class="inbound-form-label">${escapeHtml(config.orderLabel)}号</div><div class="inbound-form-value"><input value="${escapeHtml(order.id)}" readonly /></div><div class="inbound-form-label">创建人</div><div class="inbound-form-value"><input value="${escapeHtml(order.creator)}" readonly /></div><div class="inbound-form-label">创建时间</div><div class="inbound-form-value"><input value="${escapeHtml(order.createdAt)}" readonly /></div><div class="inbound-form-label">审核人</div><div class="inbound-form-value"><input value="${escapeHtml(order.approver)}" readonly /></div><div class="inbound-form-label">执行人</div><div class="inbound-form-value"><input value="${escapeHtml(order.executor)}" readonly /></div><div class="inbound-form-label">状态</div><div class="inbound-form-value"><input value="${escapeHtml(order.status)}" readonly /></div><div class="inbound-form-label">${escapeHtml(config.orderLabel)}名称</div><div class="inbound-form-value is-wide"><input value="${escapeHtml(order.name)}" readonly /></div><div class="inbound-form-label">描述</div><div class="inbound-form-value is-wide"><textarea readonly>${escapeHtml(order.description || "")}</textarea></div></div></section><section class="inbound-section"><div class="inbound-section-head"><strong>${escapeHtml(config.assetSection)}</strong></div>${this.renderItAssetWorkflowAssetTable(config, order.assets, false)}</section><section class="inbound-worklog"><div class="inbound-worklog-title">工作日志</div><label style="display:block;color:#445d75;font-size:12px;margin-bottom:6px;">处理意见</label><textarea placeholder="请输入意见...">${escapeHtml(order.processOpinion || order.executionResult || "")}</textarea><div class="inbound-worklog-foot"><button class="inbound-link-btn" type="button" data-action="it-asset-workflow-tool" data-view="${escapeHtml(viewId)}" data-label="选择文件">⌁ 选择文件</button><span>最多可上传5个，单个限制10M以内</span></div><div class="inbound-flow-panel"><div class="inbound-flow-step is-current"><span class="inbound-flow-dot"></span><span>当前节点：${escapeHtml(currentNode)}</span></div><div class="inbound-flow-step"><span class="inbound-flow-dot"></span><span>${order.status === "已完成" ? `完成时间：${escapeHtml(order.executedAt || "-")}` : `待办人：${escapeHtml(assignee)}`}</span></div><button class="btn btn-light" type="button" data-action="it-asset-workflow-tool" data-view="${escapeHtml(viewId)}" data-label="查看流程" style="margin-left:auto;">查看流程</button></div></section></div></div>`;
           }
 
           renderConsumableLedger() {
@@ -48284,10 +48325,6 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
               };
             });
             const summary = cabinet.summary;
-            const power = cabinet.power;
-            const powerText = Number.isFinite(power.realtimeTotalPower) && power.cabinetRatedPower > 0
-              ? `${Number((power.realtimeTotalPower / 1000).toFixed(2))} / ${Number((power.cabinetRatedPower / 1000).toFixed(2))} kW`
-              : "待核对";
             const renderMountedDevice = (device) => `
               <div
                 class="cabinet-mounted-device"
@@ -48360,7 +48397,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
                 <div class="cabinet-contains-main">
                   <div class="cabinet-contains-top">
                    <div class="cabinet-capacity-bar">
-                     <strong>容量摘要 · ${escapeHtml(detail.row.assetCode || detail.row.name)}</strong>
+                     <strong>${escapeHtml(detail.row.name || detail.row.assetCode)}</strong>
                      <button class="btn" type="button" data-action="locate-cabinet-capacity" data-id="${escapeHtml(detail.row.id)}">在容量视图中定位</button>
                    </div>
                   <div class="cabinet-capacity-summary" data-demand-version="v1.3" data-demand-req-id="V3R5-4931" data-demand-title="设备预占机柜展示" data-demand-text="需求来源：V3R5-4931。||交互目的：在机柜详情中识别正式上架设备和预占U位，避免机柜容量被重复分配。||容量口径：总U位=已使用U位+预占U位+禁用U位+可用U位；预占U位占用可用U位，但不计入正式设备数和正式设备的U位使用率。||列表规则：右侧柜内资产列表只展示正式上架设备，不展示预占中的设备；列表字段为资产编号、名称、资产分类、U位范围和操作。||机柜图规则：正式上架使用深色设备块，预占使用青色虚线设备块；鼠标悬停或键盘聚焦设备时展示统一的信息卡，鼠标可移入信息卡且卡片保持显示；预占信息卡展示资产编号、资产名称、U位范围和来源流程单，流程单号支持点击进入对应流程单。||状态流转：草稿不占用U位；流程提交后生成预占；流程驳回、取消或超期释放预占；执行完成后预占转为正式上架。||异常判断：预占与正式占用冲突、U位超出机柜高度、机柜失效或流程单状态异常时，应阻止提交并明确提示。">
@@ -48368,9 +48405,6 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
                     <div class="cabinet-capacity-item"><span class="cabinet-capacity-label">已使用U位</span><strong class="cabinet-capacity-value">${escapeHtml(String(summary.usedU))}U</strong></div>
                     <div class="cabinet-capacity-item is-reserved"><span class="cabinet-capacity-label">预占U位</span><strong class="cabinet-capacity-value">${escapeHtml(String(summary.reservedU))}U</strong></div>
                     <div class="cabinet-capacity-item"><span class="cabinet-capacity-label">可用U位</span><strong class="cabinet-capacity-value">${escapeHtml(String(summary.availableU))}U</strong></div>
-                     <div class="cabinet-capacity-item"><span class="cabinet-capacity-label">禁用 U 位</span><strong class="cabinet-capacity-value">${summary.disabledU}U</strong></div>
-                    <div class="cabinet-capacity-item"><span class="cabinet-capacity-label">最大连续空闲 U 位</span><strong class="cabinet-capacity-value">${summary.longestFreeU}U</strong></div>
-                    <div class="cabinet-capacity-item"><span class="cabinet-capacity-label">当前／额定功率</span><strong class="cabinet-capacity-value">${escapeHtml(powerText)}</strong></div>
                     <div class="cabinet-capacity-item"><span class="cabinet-capacity-label">已上架设备</span><strong class="cabinet-capacity-value">${escapeHtml(String(summary.mountedCount))}台</strong></div>
                     <div class="cabinet-capacity-item is-reserved"><span class="cabinet-capacity-label">预占设备</span><strong class="cabinet-capacity-value">${escapeHtml(String(summary.reservedCount))}台</strong></div>
                   </div>
@@ -54989,8 +55023,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
                 return;
               }
               if (action === "locate-cabinet-capacity") {
-                if (this.store.state.ui.detailPage?.returnToCapacity) this.store.closeDetailPage();
-                else this.store.openCabinetCapacityFromLedger(actionTarget.dataset.id);
+                this.store.openCabinetCapacityFromLedger(actionTarget.dataset.id);
                 return;
               }
               if (action === "set-cabinet-u") {
@@ -56987,14 +57020,15 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
               "异常判断：无匹配记录时显示「没有匹配的机柜，请调整筛选条件」。"),
             listFilters: cabinetDemand("#capacityListFilters", "机柜列表筛选", false,
               "交互目的：按机柜列、上下电状态、使用率和可用容量筛选机柜。",
-              "点击后行为：常用条件默认「全部」。点击「更多筛选」可设置最少可用U位、最少连续空闲 U 位和最低可用功率，按钮显示已生效的门槛数量。设置条件后点击「查询」，按匹配结果刷新列表并回到第 1 页。点击「重置筛选」清空机柜搜索及行筛选，恢复机柜显示名称升序。查询和重置后表体回到顶部。",
+              "点击后行为：常用条件默认「全部」。点击「更多」可设置最少可用U位、最少连续空闲 U 位和最低可用功率，按钮显示已生效的门槛数量。设置条件后点击「查询」，按匹配结果刷新列表并回到第 1 页。点击「重置」清空机柜搜索及行筛选，恢复机柜显示名称升序。查询和重置后表体回到顶部。",
               "数据口径：机房范围、机柜关键词和各筛选条件须同时满足。使用率按已用量除以对应容量计算。预设区间的名称、边界和颜色来自配置管理的颜色设置。自定义范围按保留两位小数的使用率匹配，含填写的边界。",
               "联动规则：结果更新表格、分页总条数和导出范围。顶部容量看板仍按所选机房范围计算。",
               "状态限制：筛选表单修改在查询后生效。自定义范围允许只填一侧，U 位边界为 0% 至 100%，功率边界可超过 100%，两类边界的最小可填值均为 0%。",
               "异常判断：自定义上下限均空时提示「请至少输入一个百分比边界」。下限大于上限时提示「上限不能低于下限」。校验未通过时保留上一组查询结果。无匹配时展示列表空态。"),
             listSort: cabinetDemand("#cabinetList .capacity-table-sort", "机柜列表表头排序", false,
-              "交互目的：按机柜编号或使用率比较筛选结果。",
-              "点击后行为：点击机柜名称／编号、U位使用率或功率使用率表头，切换升序和降序。",
+              "交互目的：按机柜名称、位置、容量或上下电状态比较筛选结果。",
+              "点击后行为：点击任一数据列表头，切换升序和降序。组合列先比较前一项，相同时比较后一项。",
+              "数据口径：上下电状态升序为上电、下电、待机、未知。缺失的数值在升序和降序时均排在有效数值之后。",
               "展示规则：默认按机房及机柜显示名称升序。排序应用到完整筛选结果，回到第 1 页并将表体滚动位置复位到顶部。",
               "联动规则：CSV 导出与列表采用同一筛选和排序顺序。"),
             listPage: cabinetDemand("#cabinetList .capacity-pagination", "机柜列表分页", false,
@@ -57025,6 +57059,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             cabinetSummary: cabinetDemand("#cabinetDetailModal[open] .drawer-head > div:first-child", "机柜详情与容量指标", false,
               "交互目的：核对单台机柜的容量和设备数量。",
               "操作行为：从机柜卡片、数据列表或 3D 视图打开机柜详情，查看机柜位置、设备数量、U 位和功率指标。",
+              "展示规则：标题后分别显示 U 位使用率和功率使用率的区间标签。功率指标关闭时省略对应标签，无法计算的指标显示「暂无数据」。",
               "数据口径：使用率按该机柜已用量除以对应容量。功率使用原型演示数据。"),
             cabinetRack: cabinetDemand("#cabinetDetailModal[open] .section-title:has(+ .cabinet-view)", "机柜 2.5D U 位视图", false,
               "交互目的：通过 2.5D 视图查看该机柜的 U 位占用和设备分布。",
@@ -57187,8 +57222,9 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
               "异常判断：推荐区间不可用时，提示重新查询推荐 U 位。设备 U 高超限时，提示选择或填写可放入该区间的设备。",
               "取消行为：在选择或新建设备弹窗点击「取消」后，返回同一机柜的 3D 详情，恢复原推荐区间和视角。"),
             rackSummary: cabinetDemand("#detailDialog[open] .detail-head > div:first-child", "单机柜 3D 详情", false,
-              "交互目的：在柜内核对当前机柜容量、上下电状态及已装设备。",
+              "交互目的：在柜内核对当前机柜容量及已装设备。",
               "操作行为：打开单机柜 3D 详情后查看容量和设备。",
+              "展示规则：U 位和功率使用率各自按颜色设置显示区间名称及颜色。关闭功率指标时仅显示 U 位标签。无法计算的指标显示「暂无数据」。",
               "关闭行为：从机柜明细列表打开时，关闭后返回原列表，保留筛选条件、页码和表体滚动位置。从机房 3D 场景打开时，关闭后返回机房场景。"),
             rackControls: cabinetDemand("#detailDialog[open] .rack-tools", "柜内 3D 操作", false,
               "交互目的：从不同角度查看柜内设备与 U 位。",
@@ -61842,13 +61878,18 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     background: linear-gradient(180deg, var(--panel), var(--panel-2));
   }
   .drawer-title { font-size: 18px; font-weight: 760; letter-spacing: .2px; }
-  #cabinetDetailModal .drawer-title { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+  #cabinetDetailModal .drawer-title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
   #cabinetDetailModal .info-grid { gap: 6px; }
   #cabinetDetailModal .info { padding: 6px 8px; }
   #cabinetDetailModal .info .k { white-space: normal; }
   #cabinetDetailModal .info .v { font-size: 16px; }
   #cabinetDetailModal .info .v[style] .unit { color: inherit; }
   .drawer-capacity-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     padding: 3px 10px;
     border: 1px solid color-mix(in srgb, var(--drawer-status-color) 45%, transparent);
     border-radius: 8px;
@@ -61857,6 +61898,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     font-size: 12px;
     font-weight: 600;
   }
+  .drawer-capacity-status i { flex: 0 0 7px; height: 7px; border-radius: 50%; background: currentColor; }
   .drawer-sub { color: var(--muted); font-size: 12px; margin-top: 3px; }
   .close-btn { border: 1px solid var(--line); background: var(--panel); color: var(--text); width: 32px; height: 32px; border-radius: 9px; cursor: pointer; font-size: 14px; flex: none; }
   .close-btn:hover { border-color: var(--accent); color: var(--accent); }
@@ -63080,15 +63122,17 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   const cabinetListColumns = [
     {id:'selection', width:4, required:true},
     {id:'name', label:'机柜名称／编号', width:11, sort:'name', required:true},
-    {id:'location', label:'机房／机柜列', width:8},
-    {id:'usedTotalU', label:capacityMetricLabels.usedTotalU, width:10},
-    {id:'freeU', label:capacityMetricLabels.freeU, width:7, sort:'freeU'},
-    {id:'longestFreeU', label:'最大连续空闲 U 位', width:8, sort:'longestFreeU'},
-    {id:'uRate', label:capacityMetricLabels.uRate, width:8, sort:'u', required:Boolean(cabinetInput)},
-    {id:'powerPair', label:capacityMetricLabels.powerPair, width:8, indicator:'powerUsage'},
-    {id:'freePower', label:capacityMetricLabels.freePower, width:8, sort:'freePower', indicator:'powerUsage'},
-    {id:'powerRate', label:capacityMetricLabels.powerRate, width:8, sort:'power', indicator:'powerUsage'},
-    {id:'powerStatus', label:'上下电状态', width:8, indicator:'powerStatus'},
+    {id:'location', label:'机房／机柜列', width:8, sort:'location'},
+    {id:'usedTotalU', label:capacityMetricLabels.usedTotalU, width:10, sort:'usedTotalU', value:c=>c.usedU, secondaryValue:c=>c.totalU},
+    {id:'freeU', label:capacityMetricLabels.freeU, width:7, sort:'freeU', value:c=>c.freeU},
+    {id:'longestFreeU', label:'最大连续空闲 U 位', width:8, sort:'longestFreeU', value:c=>longestFreeU(c)},
+    {id:'uRate', label:capacityMetricLabels.uRate, width:8, sort:'u', value:c=>capacityRate(c.usedU,c.totalU), required:Boolean(cabinetInput)},
+    {id:'powerPair', label:capacityMetricLabels.powerPair, width:8, sort:'powerPair', indicator:'powerUsage',
+      value:c=>hasPower(c) ? c.usedPower : null, secondaryValue:c=>hasPower(c) ? c.totalPower : null},
+    {id:'freePower', label:capacityMetricLabels.freePower, width:8, sort:'freePower', indicator:'powerUsage', value:c=>c.freePower},
+    {id:'powerRate', label:capacityMetricLabels.powerRate, width:8, sort:'power', indicator:'powerUsage', value:c=>capacityRate(c.usedPower,c.totalPower)},
+    {id:'powerStatus', label:'上下电状态', width:8, sort:'powerStatus', indicator:'powerStatus',
+      value:c=>capacityPowerStatuses.indexOf(normalizeCapacityPowerStatus(c.powerStatus))},
     {id:'actions', label:'操作', width:5, required:true},
   ];
   const listSelection = new Set();
@@ -63148,7 +63192,6 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     ? normalizeCapacityPowerStatus(state.listFilters.power, 'all') : 'all';
   if(!capacityIndicatorVisible('powerUsage')){
     Object.assign(state.listFilters,{kw:'all',kwMin:'',kwMax:'',minFreePower:''});
-    if(['power','freePower'].includes(state.listFilters.sort)) Object.assign(state.listFilters,defaultOverviewSort());
   }
   state.supplyFilter = capacityIndicatorVisible('powerStatus')
     ? normalizeCapacityPowerStatus(state.supplyFilter, 'all') : 'all';
@@ -63157,8 +63200,13 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     state.metric = 'u';
     state.loadFilter = 'all';
   }
-  if(!['name','u','power','freeU','longestFreeU','freePower'].includes(state.listFilters.sort)) state.listFilters.sort='name';
-  if(!['asc','desc'].includes(state.listFilters.sortDirection)) state.listFilters.sortDirection=state.listFilters.sort==='name'?'asc':'desc';
+  const activeListSortColumn = cabinetListColumns.find(column=>column.sort && column.sort===state.listFilters.sort);
+  if(!activeListSortColumn || (activeListSortColumn.indicator && !capacityIndicatorVisible(activeListSortColumn.indicator))){
+    Object.assign(state.listFilters,defaultOverviewSort());
+  }
+  if(!['asc','desc'].includes(state.listFilters.sortDirection)){
+    state.listFilters.sortDirection=nextCapacitySortDirection({},state.listFilters.sort);
+  }
   if(!['standard','low','show'].includes(state.renderQuality))state.renderQuality='standard';
   if(!['auto','none','selected'].includes(state.labelMode))state.labelMode='auto';if(!['','plan'].includes(state.opsPanel))state.opsPanel='';state.clipHeight=Math.max(.2,Math.min(2.2,Number(state.clipHeight)||1.2));state.planU=Math.max(1,Math.min(60,Math.floor(Number(state.planU)||4)));state.planKW=Math.max(0,Math.min(100,Number(state.planKW)||0));
   const rackView = { fit: 1, zoom: 1, x: 0, y: 0 };
@@ -63184,17 +63232,15 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   });
 
   // ---------- helpers ----------
-  function cabinetDetailStatus(c) {
-    const candidates = [
-      ['cabinet:u', capacityRate(c.usedU, c.totalU)],
-      ['cabinet:power', capacityIndicatorVisible('powerUsage') ? capacityRate(c.usedPower, c.totalPower) : null]
-    ].flatMap(([metric, rate]) => {
+  function renderCabinetDetailCapacityBadges(c, showPowerUsage) {
+    const metrics = [['cabinet:u', 'U 位使用率', c.usedU, c.totalU]];
+    if (showPowerUsage) metrics.push(['cabinet:power', '功率使用率', c.usedPower, c.totalPower]);
+    return metrics.map(([metric, label, used, total]) => {
       const bands = capacityBandSets[metric];
-      const index = capacityBandIndex(bands, rate);
-      return index < 0 ? [] : [{ band: bands[index], severity: index / Math.max(1, bands.length - 1), rate }];
-    });
-    const mostUsed = candidates.sort((a, b) => b.severity - a.severity || b.rate - a.rate)[0];
-    return mostUsed ? { label: mostUsed.band.name, color: capacityBandColor(mostUsed.band) } : { label: '暂无数据', color: COLORS.off };
+      const band = bands[capacityBandIndex(bands, capacityRate(used, total))];
+      const color = band ? capacityBandColor(band) : COLORS.off;
+      return `<span class="drawer-capacity-status" style="--drawer-status-color:${color}"><i aria-hidden="true"></i>${label} · ${capacityEsc(band?.name || '暂无数据')}</span>`;
+    }).join('');
   }
   function uPct(c) { return Math.round((c.usedU / c.totalU) * 100); }
   function pPct(c) { return hasPower(c) ? Math.round((c.usedPower / c.totalPower) * 100) : null; }
@@ -63419,20 +63465,25 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     const byNumber = (a,b) => roomLabel(a.room).localeCompare(roomLabel(b.room), 'zh-CN')
       || a.name.localeCompare(b.name, 'zh-CN', {numeric:true})
       || (a.assetCode || a.id).localeCompare(b.assetCode || b.id, undefined, {numeric:true});
-    if (f.sort === 'name') return rows.sort((a,b) => direction * byNumber(a,b));
-    const value = {
-      u:c=>capacityRate(c.usedU,c.totalU), power:c=>capacityRate(c.usedPower,c.totalPower),
-      freeU:c=>c.freeU, longestFreeU, freePower:c=>c.freePower
-    }[f.sort];
-    return rows.sort((first,second) => {
-      const a = value(first), b = value(second);
-      if (!Number.isFinite(a) || !Number.isFinite(b)) return Number(Number.isFinite(b)) - Number(Number.isFinite(a)) || byNumber(first,second);
-      return direction * (a-b) || byNumber(first,second);
-    });
+    if (f.sort === 'location') {
+      return rows.sort((first,second) => direction * (
+        compareCapacityNames(roomLabel(first.room),roomLabel(second.room))
+        || compareCapacityNames(first.row,second.row)
+      ) || byNumber(first,second));
+    }
+    const column = cabinetListColumns.find(item=>item.sort===f.sort);
+    if (!column?.value) return rows.sort((a,b) => direction * byNumber(a,b));
+    const {value,secondaryValue} = column;
+    const compareNumber = (a,b) => Number.isFinite(a) && Number.isFinite(b)
+      ? direction * (a-b)
+      : Number(Number.isFinite(b)) - Number(Number.isFinite(a));
+    return rows.sort((first,second) => compareNumber(value(first),value(second))
+      || (secondaryValue ? compareNumber(secondaryValue(first),secondaryValue(second)) : 0)
+      || byNumber(first,second));
   }
 
   function nextCapacitySortDirection({sort,sortDirection},key){
-    if(sort!==key) return ['name','rackRow'].includes(key)?'asc':'desc';
+    if(sort!==key) return ['name','rackRow','location','powerStatus'].includes(key)?'asc':'desc';
     return sortDirection==='asc'?'desc':'asc';
   }
   function capacitySortHeader(label,key,sorting){
@@ -63945,10 +63996,10 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             ${capacityRateFilter('u','U位使用率',100)}${showPowerUsage?capacityRateFilter('kw','功率使用率'):''}
             <div class="capacity-filter-buttons" role="group" aria-label="查询操作">
               <button class="btn" type="button" id="capacityListAdvancedToggle" aria-controls="capacityListAdvanced" aria-expanded="${advancedOpen}">
-                更多筛选${activeThresholds ? `<span class="capacity-filter-count" aria-label="已启用 ${activeThresholds} 项">（${activeThresholds}）</span>` : ''}
+                更多${activeThresholds ? `<span class="capacity-filter-count" aria-label="已启用 ${activeThresholds} 项">（${activeThresholds}）</span>` : ''}
               </button>
-              <button class="btn" type="button" id="capacityListReset">重置筛选</button>
               <button class="btn primary" type="submit">查询</button>
+              <button class="btn" type="button" id="capacityListReset">重置</button>
             </div>
           </div>
           ${renderCapacityColumnActions(cabinetListColumnLayout,'capacityListExport',rs.length,'capacity-list-actions')}
@@ -64647,9 +64698,9 @@ let lastCabinetClick={id:null,time:0},cabinetClickTimer=0;
     const plans = cabinetPlanResults(matched);
     const rows = plans.map(({c, slot, left}) => `<tr>
       <td>${capacityEsc(c.name)}<small>${capacityEsc(c.id)}</small></td>
-      <td>U${slot.start}–${slot.end}</td>
+      <td>${slot.start}~${slot.end}U</td>
       ${showPower ? '<td>' + capacityNumber(left) + ' kW</td>' : ''}
-      <td>满足当前查询条件</td>
+      <td>满足</td>
       <td><div class="c3-plan-actions">
         <button class="btn" type="button" data-ops-cabinet="${c.id}" aria-pressed="${c.id===state.threeSelected}">定位</button>
         <button class="btn" type="button" data-plan-detail="${c.id}" data-start="${slot.start}">查看推荐U位</button>
@@ -64662,7 +64713,7 @@ let lastCabinetClick={id:null,time:0},cabinetClickTimer=0;
         ${showPower ? `<label>预计功率（kW）<input name="requiredKW" type="number" min="0" max="100" step="any" required value="${state.planKW}"></label>` : ''}
         <button class="btn primary" type="submit">查询候选机柜</button><span>${plans.length} 台满足条件</span>
       </form>
-      <p class="c3-source-note">已排除设备占用、预占及禁用 U 位。${showPower ? '可用功率按当前模拟值计算。' : ''}结果供核对，不生成预占或修改上架数据。</p>
+      <p class="c3-source-note">已排除设备占用、预占及禁用 U 位。</p>
       <div class="c3-plan-results${showPower ? ' has-power' : ''}">
         <table>
           <colgroup>
@@ -64845,6 +64896,15 @@ let lastCabinetClick={id:null,time:0},cabinetClickTimer=0;
   nativeFullscreenDocument.addEventListener('fullscreenchange', syncNativeFullscreen);
   window.addEventListener('pagehide', () => nativeFullscreenDocument.removeEventListener('fullscreenchange', syncNativeFullscreen), {once:true});
   let updatingReferenceOperations = false;
+  function cabinetDetailReturnContext(context) {
+    if (!cabinetDetailOverlay) return context;
+    if (state.view === 'floor') {
+      return {...context,capacityView:'floor',floorScrollTop:document.getElementById('floor').scrollTop};
+    }
+    const table=document.querySelector('#cabinetList .capacity-table-wrap');
+    state.tableScrollTop=table?.scrollTop || 0;
+    return {...context,capacityView:'list',tableScrollLeft:table?.scrollLeft || 0};
+  }
   window.R5CabinetReferenceHost={
     openCabinetAsset: cabinetInput ? openCabinetAsset : null,
     openRecommendedInstall: cabinetInput ? (cabinetId, plan, context) => {
@@ -64852,15 +64912,14 @@ let lastCabinetClick={id:null,time:0},cabinetClickTimer=0;
       return window.parent.__r5Store.openCabinetInstallFromCapacity(cabinetId, plan, context);
     } : null,
     openDeviceAsset: cabinetInput ? (assetId, context) => {
-      if(cabinetDetailOverlay && state.view==='floor'){
-        context={...context,capacityView:'floor',floorScrollTop:document.getElementById('floor').scrollTop};
-      }else if(cabinetDetailOverlay){
-        const table=document.querySelector('#cabinetList .capacity-table-wrap');
-        state.tableScrollTop=table?.scrollTop || 0;
-        context={...context,capacityView:'list',tableScrollLeft:table?.scrollLeft || 0};
-      }
+      const restore = cabinetDetailReturnContext(context);
       rememberCabinetBrowsing();
-      return window.parent.__r5Store.openItAssetFromCabinetCapacity(assetId, context);
+      return window.parent.__r5Store.openItAssetFromCabinetCapacity(assetId, restore);
+    } : null,
+    openReservationOrder: cabinetInput ? (cabinetId, orderNo, context) => {
+      const restore = cabinetDetailReturnContext(context);
+      rememberCabinetBrowsing();
+      return window.parent.__r5Store.openCabinetReservationOrder(cabinetId, orderNo, restore);
     } : null,
     isNativeFullscreen,
     async toggleNativeFullscreen() {
@@ -65168,7 +65227,9 @@ function metricValue(c, metric) {`,
           const color = '${esc(metricColor(metricValue(c, ' + key + '), ' + key + '))}';
           return [
             '<section class="capacity-metric-group" style="--capacity-metric-color:' + color + '">',
-            gauge.replace(/ style="--c:[^"]+"/, ''),
+            '            <div class="capacity-metric-summary">',
+            gauge.replace(/ style="--c:[^"]+"/, '').replace(/(<span>)(U位|功率)容量(<\/span>)/, '$1$2使用率$3'),
+            '            </div>',
             '            <div class="info-grid">',
             items.trimEnd().replace(/class="v" style="color:[^"]+"/, 'class="v capacity-metric-rate"'),
             '            </div>',
@@ -65262,6 +65323,16 @@ function referenceMetricBand(value, metric, scope) {
 
 function metricColor(value, metric, scope) {
   return referenceBandColor(referenceMetricBand(value, metric, scope));
+}
+
+function renderReferenceDetailCapacityBadges(c) {
+  const metrics = [['u', 'U 位使用率']];
+  if (referenceIndicatorVisible('cabinet', 'powerUsage')) metrics.push(['power', '功率使用率']);
+  return metrics.map(([metric, label]) => {
+    const band = referenceMetricBand(metricValue(c, metric), metric);
+    return '<span class="status-tag detail-capacity-badge" style="--detail-capacity-color:' + referenceBandColor(band) +
+      '"><i aria-hidden="true"></i>' + label + ' · ' + esc(band?.name || '暂无数据') + '</span>';
+  }).join('');
 }
 
 function metricBand(value, metric) {
@@ -65411,16 +65482,136 @@ function referenceMaterialColor(color) {
     );
   }
 
+  function enhanceReferenceReservedSlots(source) {
+    return source.replace(
+      '  for(const d of cabinet.reserved||[]){const mesh=new THREE.Mesh(track(new THREE.BoxGeometry(DEVICE_W,d.uSize*U_HEIGHT-.004,DEVICE_D)),reservations);mesh.position.y=U_BASE+(d.uStart-1+d.uSize/2)*U_HEIGHT;deviceGroup.add(mesh);}',
+      `  for (const reservation of cabinet.reserved || []) {
+    const height = reservation.uSize * U_HEIGHT - 0.004;
+    const geometry = track(new THREE.BoxGeometry(DEVICE_W, height, DEVICE_D));
+    const mesh = new THREE.Mesh(geometry, reservations);
+    mesh.position.y = U_BASE + (reservation.uStart - 1 + reservation.uSize / 2) * U_HEIGHT;
+    mesh.userData.reservation = reservation;
+    pickables.push(mesh);
+    deviceGroup.add(mesh);
+  }`,
+    ).replace(
+      '  let selectedId = null;\n  let disposed = false;',
+      `  let selectedId = null;
+  let selectedReservation = null;
+  let reservationOutline = null;
+  let disposed = false;`,
+    ).replace(
+      "    doorOpen = open;\n    const to = open ? DOOR_OPEN : 0;",
+      "    doorOpen = open;\n    if (!open && selectedReservation) select(null);\n    const to = open ? DOOR_OPEN : 0;",
+    ).replace(
+      '      if (hit?.userData.deviceId) select(hit.userData.deviceId);\n      else if (hit?.userData.door && !doorOpen) setDoor(true);',
+      `      if (doorOpen && hit?.userData.reservation) select(null, false, hit);
+      else if (hit?.userData.deviceId) select(hit.userData.deviceId);
+      else if (hit?.userData.door && !doorOpen) setDoor(true);
+      else if (selectedReservation) select(null);`,
+    ).replace(
+      "    else if (e.key === 'Escape' && selectedId) { select(null); }",
+      "    else if (e.key === 'Escape' && (selectedId || selectedReservation)) { select(null); }",
+    ).replace(
+      '  function select(id, immediate = false) {\n    const next = devices.has(id) && id !== selectedId ? id : null;',
+      `  function select(id, immediate = false, reservationMesh = null) {
+    const next = devices.has(id) && id !== selectedId ? id : null;
+    const nextReservation = reservationMesh === selectedReservation ? null : reservationMesh;
+    if (reservationOutline) {
+      selectedReservation.remove(reservationOutline);
+      reservationOutline.geometry.dispose();
+      reservationOutline = null;
+    }
+    selectedReservation = nextReservation;
+    if (selectedReservation) {
+      reservationOutline = new THREE.LineSegments(new THREE.EdgesGeometry(selectedReservation.geometry), mat.select);
+      reservationOutline.scale.set(1.02, 1.06, 1.01);
+      selectedReservation.add(reservationOutline);
+    }`,
+    ).replace(
+      '    post?.setSelection(next ? [devices.get(next).mesh] : []);\n    opts.onSelect?.(next);',
+      `    const selectedMesh = next ? devices.get(next).mesh : selectedReservation;
+    post?.setSelection(selectedMesh ? [selectedMesh] : []);
+    opts.onSelect?.(next, selectedReservation?.userData.reservation || null);`,
+    ).replace(
+      '      for (const entry of devices.values()) if (entry.outline) entry.outline.geometry.dispose();',
+      '      reservationOutline?.geometry.dispose();\n      for (const entry of devices.values()) if (entry.outline) entry.outline.geometry.dispose();',
+    ).replace(
+      'function openDetail(id, restore) {',
+      `function renderReservationCaption(reservation, canOpenOrder) {
+  const start = Number(reservation.uStart);
+  const end = start + Number(reservation.uSize) - 1;
+  const range = start === end ? start + 'U' : start + '~' + end + 'U';
+  const orderNo = String(reservation.orderNo || '').trim();
+  const label = esc(orderNo || '—');
+  const order = canOpenOrder && orderNo && orderNo !== '-' && orderNo !== '—'
+    ? '<button class="rack-reservation-order" type="button" data-reservation-order="' + label + '">' + label + '</button>'
+    : '<strong>' + label + '</strong>';
+  return '<div class="chip rack-reservation-info">'
+    + '<span class="rack-reservation-label">预占</span>'
+    + '<span>U位范围：<strong>' + esc(range) + '</strong></span>'
+    + '<span>流程单：' + order + '</span>'
+    + '<span data-reservation-order-message hidden></span>'
+    + '</div>';
+}
+
+function openDetail(id, restore) {`,
+    ).replace(
+      '<div class="rack-caption" id="rackCaption">',
+      '<div class="rack-caption" id="rackCaption" aria-live="polite">',
+    ).replace(
+      '点击设备抽出／收回</div>',
+      '点击设备抽出／收回${c.reserved?.length ? " · 点击预占块查看信息" : ""}</div>',
+    ).replace(
+      "  const list = $('#devList', dialog);\n  const selection",
+      `  const list = $('#devList', dialog);
+  const openReservationOrder = window.parent.R5CabinetReferenceHost?.openReservationOrder;
+  caption.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-reservation-order]');
+    if (!button || !openReservationOrder) return;
+    const orderNo = button.dataset.reservationOrder;
+    const opened = openReservationOrder(c.id, orderNo, {
+      cabinetId: c.id, reservationOrderNo: orderNo, planFocus: state.planFocus,
+      view: detailScene?.getViewState(), scrollTop: list.scrollTop
+    });
+    if (opened === false) {
+      const message = caption.querySelector('[data-reservation-order-message]');
+      message.textContent = '未找到该流程单';
+      message.hidden = false;
+    }
+  });
+  const selection`,
+    ).replace(
+      '  const setActiveDevice = (devId) => {',
+      '  const setActiveDevice = (devId, reservation) => {',
+    ).replace(
+      '    caption.innerHTML = d\n',
+      '    caption.innerHTML = reservation ? renderReservationCaption(reservation, Boolean(openReservationOrder)) : d\n',
+    ).replace(
+      '    restoreViewState(view, deviceId) {',
+      '    restoreViewState(view, deviceId, reservationOrderNo) {',
+    ).replace(
+      "      if (typeof view?.doorOpen === 'boolean') setDoor(view.doorOpen, false);\n    },",
+      `      if (typeof view?.doorOpen === 'boolean') setDoor(view.doorOpen, false);
+      if (doorOpen && reservationOrderNo) {
+        const mesh = pickables.find(item => item.userData.reservation?.orderNo === reservationOrderNo);
+        if (mesh) select(null, true, mesh);
+      }
+    },`,
+    ).replace(
+      'detailScene.restoreViewState(restore.view, restore.deviceId);',
+      'detailScene.restoreViewState(restore.view, restore.deviceId, restore.reservationOrderNo);',
+    );
+  }
+
   // Customize the decoded room renderer without altering its source snapshot.
   function enhanceReferenceCabinetDetail(source) {
-    source = source.replace(
+    source = enhanceReferenceReservedSlots(source).replace(
       '  const sc = statusColor(c), pc = powerColor(c.powerStatus);',
-      `  const capacityBand = referenceCabinetCapacityBand(c);
-  const sc = referenceBandColor(capacityBand);
-  const capacityStatus = esc(capacityBand?.name || '无有效数据');`,
+      '',
     ).replace(
-      /(<span class="status-tag" [^>\n]+><i><\/i>)\$\{esc\(statusText\(c\)\)\}(<\/span>)/g,
-      '$1${capacityStatus}$2',
+      /(<div class="detail-title">\$\{esc\(c\.name\)\})<span class="status-tag" [^\n]*?<\/span>/,
+      '$1${renderReferenceDetailCapacityBadges(c)}',
     ).replace(
       /^ +<div class="card-panel">\n +<div class="section-title">机柜状态<\/div>\n +<div class="status-tags">\n[\s\S]*?(?=^ +<div class="card-panel">\n +<div class="section-title">容量指标<\/div>)/m,
       '',
@@ -65509,40 +65700,55 @@ function paintRulerTexture(texture, totalU, light) {
   grid-template-rows:minmax(0,1fr);
 }
 #detailDialog .detail-head {flex:none;align-items:center}
+#detailDialog .detail-head > div:first-child {min-width:0}
+#detailDialog .detail-title {flex-wrap:wrap;gap:6px 8px}
+#detailDialog .detail-capacity-badge {
+  max-width:100%;
+  overflow-wrap:anywhere;
+  padding:3px 10px;
+  font-size:12px;
+  color:var(--detail-capacity-color);
+  border-color:color-mix(in srgb,var(--detail-capacity-color) 45%,transparent);
+  background:color-mix(in srgb,var(--detail-capacity-color) 12%,transparent);
+}
+#detailDialog .detail-capacity-badge i {flex:none}
 #detailDialog .detail-col:first-child {overscroll-behavior:contain}
 #detailDialog .detail-col:first-child > .card-panel {flex-shrink:0}
 #detailDialog .detail-capacity-panel {display:flex;flex:1 0 auto;flex-direction:column;gap:12px}
 #detailDialog .detail-capacity-panel > .section-title {margin-bottom:0}
-#detailDialog .capacity-metric-group {
-  display:flex;
+#detailDialog .capacity-metric-group {display:grid;flex:none;gap:8px}
+#detailDialog .detail-capacity-panel > .capacity-metric-group:only-of-type {
   flex:1 0 auto;
-  flex-direction:column;
+  grid-template-rows:max-content 1fr;
+}
+#detailDialog .capacity-metric-summary {
+  display:grid;
   gap:6px;
   padding:10px 12px;
-  border:1px solid var(--line);
   border-radius:8px;
+  background:color-mix(in srgb,var(--capacity-metric-color) 9%,var(--panel));
 }
-#detailDialog .capacity-metric-group .gauge-row {margin-top:0;color:var(--text);font-weight:500}
-#detailDialog .capacity-metric-group .gauge {--c:var(--capacity-metric-color);flex:none;margin-top:0}
+#detailDialog .capacity-metric-summary .gauge-row {margin-top:0;color:var(--text);font-weight:500}
+#detailDialog .capacity-metric-summary .gauge {--c:var(--capacity-metric-color);margin-top:0}
 #detailDialog .capacity-metric-group .gauge-row > span:last-child,
 #detailDialog .capacity-metric-group .gauge-row b,
 #detailDialog .capacity-metric-group .capacity-metric-rate,
 #detailDialog .capacity-metric-group .capacity-metric-rate .unit {color:var(--capacity-metric-color)}
 #detailDialog .capacity-metric-group .info-grid {
-  flex:1 0 auto;
-  gap:8px;
-  margin-top:4px;
+  gap:6px;
+  padding:8px;
+  border-radius:8px;
+  background:var(--panel-2);
   grid-auto-rows:minmax(max-content,clamp(52px,8dvh,72px));
-  align-content:space-evenly;
+  align-content:start;
 }
-#detailDialog .capacity-metric-group:only-of-type {flex:none}
-#detailDialog .capacity-metric-group:only-of-type .info-grid {flex:none;align-content:start}
 #detailDialog .capacity-metric-group .info {
   display:flex;
   flex-direction:column;
   justify-content:center;
   min-width:0;
   padding:6px 8px;
+  background:var(--panel);
 }
 #detailDialog .capacity-metric-group .info:last-child:nth-child(odd) {grid-column:1/-1}
 #detailDialog .capacity-metric-group .info .v {font-size:16px}
@@ -65554,6 +65760,27 @@ function paintRulerTexture(texture, totalU, light) {
 #detailDialog .info .v,#detailDialog .gauge-row span {white-space:nowrap}
 #detailDialog .rack-stage {min-height:0}
 #detailDialog .rack-hint {background:color-mix(in srgb,var(--panel) 88%,transparent);padding:4px 8px;border-radius:4px;margin-right:12px}
+#detailDialog .rack-caption .rack-reservation-info {
+  display:grid;
+  justify-items:start;
+  gap:4px;
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+#detailDialog .rack-reservation-order {
+  pointer-events:auto;
+  color:var(--primary);
+  font-weight:600;
+  text-decoration:underline;
+  text-underline-offset:2px;
+}
+#detailDialog .rack-reservation-label {
+  padding:1px 6px;
+  border-radius:4px;
+  background:color-mix(in srgb,var(--warn) 15%,var(--panel));
+  color:color-mix(in srgb,var(--warn) 55%,var(--text));
+  font-weight:600;
+}
 #detailDialog .rack-plan-chip {
   --rack-plan-color:#128458;
   color:var(--rack-plan-color);
@@ -65592,7 +65819,7 @@ function paintRulerTexture(texture, totalU, light) {
   const openDeviceAsset = host?.openDeviceAsset;
   const plan = state.planFocus?.id === c.id ? state.planFocus : null;
   const openRecommendedInstall = plan && host?.openRecommendedInstall;
-  const planLabel = plan ? (plan.start === plan.end ? 'U' + plan.start : 'U' + plan.start + '–U' + plan.end) : '';`,
+  const planLabel = plan ? (plan.start === plan.end ? plan.start + 'U' : plan.start + '~' + plan.end + 'U') : '';`,
     );
     source=source.replace(
       '      <button class="close-btn" data-action="close-detail" aria-label="关闭">✕</button>',
@@ -65819,6 +66046,10 @@ function render3d() {
         reference3dLoaded=true;
         const api=reference3d();
         api?.setContext(referenceContext());
+        if (linkedCabinet && state.view === '3d' && state.threeSelected === linkedCabinet.id) {
+          api?.reset();
+          api?.focus(linkedCabinet.id);
+        }
         if(cabinetDeviceRestore){
           api?.open(cabinetDeviceRestore.cabinetId,cabinetDeviceRestore.planFocus,cabinetDeviceRestore);
           cabinetDeviceRestore=null;
@@ -65981,8 +66212,6 @@ let cabinetDetailRenderer=null,detail3d=null;
       rulerRows.push(`<span class="${u % 5 === 0 || u === c.totalU ? 'mk' : ''}">${u}</span>`);
     }
 
-    const visibleStatus = cabinetDetailStatus(c);
-    const sc = visibleStatus.color;
     const showPowerUsage = capacityIndicatorVisible('powerUsage');
     const uCapacityColor = capacityUtilColor(capacityRate(c.usedU,c.totalU), 'cabinet:u');
     const powerCapacityColor = showPowerUsage ? capacityUtilColor(capacityRate(c.usedPower,c.totalPower), 'cabinet:power') : '';
@@ -65998,7 +66227,7 @@ let cabinetDetailRenderer=null,detail3d=null;
       <div class="drawer-inner">
         <div class="drawer-head">
           <div>
-            <div class="drawer-title">${c.name}<span class="drawer-capacity-status" style="--drawer-status-color:${sc}">${capacityEsc(visibleStatus.label)}</span></div>
+            <div class="drawer-title">${capacityEsc(c.name)}${renderCabinetDetailCapacityBadges(c, showPowerUsage)}</div>
             <div class="drawer-sub">${c.id} · ${c.room === 'A' ? 'A区-1号' : 'B区-2号'}机房 · ${c.row}列 · ${c.totalU}U机柜 · 已装 ${c.devices.length} 台 IT 设备</div>
           </div>
           <button class="close-btn" data-action="close-detail" aria-label="关闭">✕</button>
@@ -66020,9 +66249,9 @@ let cabinetDetailRenderer=null,detail3d=null;
                   <div class="info"><div class="k">可用功率</div><div class="v">${c.freePower == null ? "待核对" : capacityNumber(c.freePower)+" kW"}</div></div>
                   <div class="info"><div class="k">功率使用率</div><div class="v" style="color:${powerCapacityColor}">${pPct(c) == null ? "—" : pPct(c)+"%"}</div></div>` : ''}
               </div>
-              <div class="gauge-row" style="margin-top:14px;"><span>U位容量</span><span style="color:${uCapacityColor}"><b style="color:inherit">${c.usedU}</b> / ${c.totalU} U</span></div>
+              <div class="gauge-row" style="margin-top:14px;"><span>U位使用率</span><span style="color:${uCapacityColor}"><b style="color:inherit">${c.usedU}</b> / ${c.totalU} U</span></div>
               <div class="gauge" style="--c:${uCapacityColor}"><i style="width:${uPct(c)}%"></i></div>
-              ${showPowerUsage ? `<div class="gauge-row" style="margin-top:12px;"><span>功率容量</span><span style="color:${powerCapacityColor}">${hasPower(c) ? capacityPowerPair(c.usedPower,c.totalPower)+" kW" : "待核对"}</span></div>
+              ${showPowerUsage ? `<div class="gauge-row" style="margin-top:12px;"><span>功率使用率</span><span style="color:${powerCapacityColor}">${hasPower(c) ? capacityPowerPair(c.usedPower,c.totalPower)+" kW" : "待核对"}</span></div>
                 <div class="gauge" style="--c:${powerCapacityColor}"><i style="width:${pPct(c) ?? 0}%"></i></div>` : ''}
             </div>
 
@@ -66194,6 +66423,7 @@ let cabinetDetailRenderer=null,detail3d=null;
 
   function closeDetail() {
     state.planFocus=null;
+    referencePendingOpen=null;
     if(cabinetDetailRenderer){cabinetDetailRenderer.dispose();cabinetDetailRenderer=null;}detail3d=null;
     state.selectedId = null;
     rememberCabinetBrowsing();
@@ -66241,12 +66471,13 @@ let cabinetDetailRenderer=null,detail3d=null;
   const linkedCabinet = cabinetInput?.focusId && findCabinet(cabinetInput.focusId);
   if (linkedCabinet) {
     Object.assign(state, {
-      room:linkedCabinet.room,listRoom:linkedCabinet.room,search:linkedCabinet.assetCode || linkedCabinet.id,
-      view:'list',lastDetailView:'list',listPage:1,listFilters:{...initialListFilters},
-      locatedId:linkedCabinet.id,threeSelected:linkedCabinet.id,selectedId:null,tableScrollTop:0
+      room:linkedCabinet.room,listRoom:linkedCabinet.room,search:'',
+      view:'3d',lastDetailView:'3d',listPage:1,listFilters:{...initialListFilters},
+      loadFilter:'all',supplyFilter:'all',opsPanel:'',locatedId:null,
+      threeSelected:linkedCabinet.id,selectedId:null,tableScrollTop:0
     });
   }
-  const restoreDeviceContext = cabinetInput?.restoreDeviceContext;
+  const restoreDeviceContext = linkedCabinet ? null : cabinetInput?.restoreDeviceContext;
   const restoredCabinet = restoreDeviceContext && findCabinet(restoreDeviceContext.cabinetId);
   const restoreDetailView=restoredCabinet && restoreDeviceContext.capacityView;
   const restoreCapacityDetail=['floor','list'].includes(restoreDetailView);
@@ -66263,6 +66494,12 @@ let cabinetDetailRenderer=null,detail3d=null;
     back.onclick = () => window.parent.__r5Store.returnToCabinetLedger();
   }
 
+  const savedDetailCabinet = state.selectedId && findCabinet(state.selectedId);
+  if (state.view === '3d' && savedDetailCabinet?.room === state.listRoom) {
+    referencePendingOpen = { id: savedDetailCabinet.id, restore: null };
+  } else {
+    state.selectedId = null;
+  }
   render();
   const restoredTable = document.querySelector('#cabinetList .capacity-table-wrap');
   if(restoredTable && state.view==='list'){
@@ -66280,7 +66517,7 @@ let cabinetDetailRenderer=null,detail3d=null;
       opener=restoredTable?.querySelector('[data-list-detail="'+id+'"]');
     }
     openCabinetDetailOverlay(restoredCabinet.id,opener,restoreDeviceContext);
-  }else if(state.selectedId && findCabinet(state.selectedId)) openDetail(state.selectedId);
+  }
 
   const params = new URLSearchParams(location.search);
   const openId = params.get('open');
