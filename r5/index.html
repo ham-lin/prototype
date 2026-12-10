@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>R5资产管理原型</title>
+    <title>R5资产容量交互原型</title>
     <style>
 
       .pc-distribution-examples{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;margin:10px 16px;padding:10px 12px;border:1px solid #e5e6eb;border-radius:8px;background:#fafcff;}.pc-distribution-examples>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}.pc-distribution-examples b{color:#007aff;font-size:12px;font-weight:500;white-space:nowrap;}.pc-distribution-examples span{font-size:11px;color:#4e5969;line-height:18px;}.pc-root .pc-distribution-examples p{grid-column:1/-1;font-size:11px;line-height:18px;color:#86909c;}.pc-relations-section>.pc-distribution-examples{margin:0;}.pc-topo-shell.is-fullscreen>.pc-distribution-examples{flex:none;margin:0 0 8px;padding:6px 10px;}.pc-topo-shell.is-fullscreen>.pc-distribution-examples p{display:none;}
@@ -26812,7 +26812,7 @@ function installR5SearchableSelects(doc) {
               '<div class="pc-capacity-setting-list-title">列表</div><div class="pc-capacity-setting-list-content pc-capacity-color-tree"><ul>' +
               renderCapacityColorNode(capacityColorTree) + '</ul></div></aside><div class="pc-capacity-setting-main">' +
               (capacityColorMessage ? '<p class="pc-capacity-color-error" role="alert">' + esc(capacityColorMessage) + '</p>' : '') +
-              '<div data-demand-version="v1.2" data-demand-req-id="V3R5-7481" data-demand-title="颜色区间配置" ' +
+              '<div data-demand-version="v1.6" data-demand-req-id="V3R5-7481" data-demand-title="颜色区间配置" ' +
               'data-demand-text="需求来源：V3R5-7481。||交互目的：为选中的容量指标配置使用率区间及对应颜色。||点击后行为：编辑区间名称、开始值、结束值和颜色，可新增或删除区间。点击保存后保留当前指标的配置。||校验规则：至少保留一段。每段结束值须大于开始值，所有区间须连续覆盖 0% 到 100%。">' +
               '<div class="pc-table-wrap pc-capacity-color-wrap"><table class="pc-table pc-capacity-color-table" aria-label="' +
               esc(capacityColorMetricLabels.get(capacityColorMetric)) + '颜色区间"><colgroup><col class="pc-capacity-color-index">' +
@@ -26939,7 +26939,7 @@ function installR5SearchableSelects(doc) {
               </section>
               <div class="pc-capacity-setting-main">
                 <div class="pc-capacity-indicator-options" role="group" aria-label="机柜容量指标显示"
-                  data-demand-version="v1.2" data-demand-req-id="V3R5-7481"
+                  data-demand-version="v1.6" data-demand-req-id="V3R5-7481"
                   data-demand-title="机柜容量指标设置" data-demand-text="需求来源：V3R5-7481。||交互目的：统一配置机柜容量页面展示的指标。||点击后行为：保存后，机柜明细、机柜列汇总和机房汇总按勾选结果显示。取消功率或上下电状态后，相应的筛选项和导出字段同步隐藏。||状态限制：U位为必选。取消上下电状态后收起状态来源，保留原有来源。">
                   <span>指标显示</span>
                   ${Object.entries(CAPACITY_DISPLAY_INDICATORS).map(([key, label]) => {
@@ -26953,7 +26953,7 @@ function installR5SearchableSelects(doc) {
                   }).join('')}
                 </div>
                 <div class="pc-capacity-status-source" id="pc-capacity-status-source" data-capacity-source-config${selection.powerStatus ? '' : ' hidden'}
-                  data-demand-version="v1.6" data-demand-req-id="V3R5-6171"
+                  data-demand-version="v1.7" data-demand-req-id="V3R5-6171"
                   data-demand-title="机柜上下电状态来源" data-demand-text="需求来源：V3R5-6171。||交互目的：选择机柜上下电状态的数据来源。||展示规则：勾选上下电状态后显示来源设置，默认从属性读取。||点击后行为：选择来源后，下拉框下方立即显示该来源的状态值，保存后更新机柜容量中的统计、列表和状态筛选。">
                   <label>
                     <span>状态来源</span>
@@ -29044,6 +29044,8 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             return current;
           }
           for(const key of BROWSING_UI_KEYS){const value=saved.browsing[key];if(value===undefined)continue;if(['pagers','listViewModes'].includes(key)&&value&&typeof value==='object'&&!Array.isArray(value)){const allowed=new Set(Object.values(VIEW_IDS));ui[key]={...ui[key],...Object.fromEntries(Object.entries(value).filter(([k,v])=>allowed.has(k)&&(key==='pagers'?Number.isInteger(v)&&v>0:typeof v==='string')))};}else ui[key]=merge(ui[key],value);}
+          if (ui.versionRequirementFilter === "v1.6") ui.versionRequirementFilter = "v1.7";
+          if (ui.capacityVersionRequirementFilter === "v1.2") ui.capacityVersionRequirementFilter = "v1.6";
         }
 
         const LIST_PAGE_META = {
@@ -31678,7 +31680,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
 
         const VERSION_REQUIREMENT_TYPES = ["新增", "优化", "删除"];
         const VERSION_REQUIREMENT_MODULES = Object.freeze({ asset: "资产管理", capacity: "容量管理" });
-        const VERSION_REQUIREMENT_ORDER = ["v1.1", "v1.2", "v1.3", "v1.4", "v1.5", "v1.6"];
+        const VERSION_REQUIREMENT_ORDER = ["v1.1", "v1.2", "v1.3", "v1.4", "v1.5", "v1.6", "v1.7"];
         const sortRequirementVersions = (versions) => [...versions].sort((left, right) => {
           const leftIndex = VERSION_REQUIREMENT_ORDER.indexOf(left);
           const rightIndex = VERSION_REQUIREMENT_ORDER.indexOf(right);
@@ -31952,7 +31954,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
           {
             id: "V3R5-4660",
             ticketId: "V3R5-4660",
-            version: "v1.6",
+            version: "v1.7",
             type: "新增",
             title: "【资产管理】新增 维保信息模块",
             description: "【资产管理】新增 维保信息模块",
@@ -31964,7 +31966,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
           {
             id: "V3R5-4662",
             ticketId: "V3R5-4662",
-            version: "v1.6",
+            version: "v1.7",
             type: "优化",
             title: "【资产管理】优化 资产表单设计及资产详情设计逻辑",
             description: "优化 资产表单设计及资产详情设计逻辑",
@@ -31976,7 +31978,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
           {
             id: "V3R5-6171",
             ticketId: "V3R5-6171",
-            version: "v1.6",
+            version: "v1.7",
             type: "新增",
             title: "【资产管理】新增 机柜上电情况及功率使用率统计",
             description: "【资产管理】新增 机柜上电情况及功率使用率统计",
@@ -31988,7 +31990,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
           {
             id: "V3R5-5658",
             ticketId: "V3R5-5658",
-            version: "v1.6",
+            version: "v1.7",
             type: "新增",
             title: "【台账】新增 支持切换分类视图",
             description: "【台账】新增 支持切换分类视图",
@@ -32103,7 +32105,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
           {
             id: "V3R5-838",
             ticketId: "V3R5-838",
-            version: "v1.6",
+            version: "v1.7",
             type: "新增",
             title: "【位置信息】新增 机柜/场地设施/IT设备 支持3D展示",
             description: "【位置信息】新增 机柜/场地设施/IT设备 支持3D展示",
@@ -32122,7 +32124,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             id: "V3R5-7481",
             ticketId: "V3R5-7481",
             module: "capacity",
-            version: "v1.2",
+            version: "v1.6",
             type: "新增",
             title: "【容量管理】新增 机柜容量支持自动生成看板及3D展示",
             description: "【容量管理】新增 机柜容量支持自动生成看板及3D展示",
@@ -46830,14 +46832,14 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
           }
 
           getVersionRequirementGoal(version, module = "asset") {
-            if (module === "capacity") return version === "v1.2" ? "机柜容量看板自动生成与3D展示" : "";
+            if (module === "capacity") return version === "v1.6" ? "机柜容量看板自动生成与3D展示" : "";
             const goals = {
               "v1.1": "支持主从设备、IT设备初始化及电子表格优化",
               "v1.2": "易用性需求优化",
               "v1.3": "拓展资产可视化能力+移动端",
               "v1.4": "资产入库与报废提醒能力完善",
               "v1.5": "管理流程拓展及权限审计精细化",
-              "v1.6": "移动端能力升级及资产配置体验优化"
+              "v1.7": "移动端能力升级及资产配置体验优化"
             };
             return goals[version] || "版本需求规格范围";
           }
@@ -57021,9 +57023,9 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
               "点击后行为：选择一个机房并点击「进入3D视图」，更新机房范围并打开对应场景。点击取消或按 Esc 关闭弹窗。",
               "状态限制：默认未选择机房，选定后才可进入。"),
             cabinetSummary: cabinetDemand("#cabinetDetailModal[open] .drawer-head > div:first-child", "机柜详情与容量指标", false,
-              "交互目的：核对单台机柜的容量、上电状态和设备数量。",
-              "操作行为：从卡片或列表打开机柜详情，查看机柜位置、上下电状态、设备数量、U 位和功率指标。",
-              "数据口径：使用率按该机柜已用量除以对应容量。功率与上下电状态使用原型演示数据。"),
+              "交互目的：核对单台机柜的容量和设备数量。",
+              "操作行为：从机柜卡片、数据列表或 3D 视图打开机柜详情，查看机柜位置、设备数量、U 位和功率指标。",
+              "数据口径：使用率按该机柜已用量除以对应容量。功率使用原型演示数据。"),
             cabinetRack: cabinetDemand("#cabinetDetailModal[open] .section-title:has(+ .cabinet-view)", "机柜 2.5D U 位视图", false,
               "交互目的：通过 2.5D 视图查看该机柜的 U 位占用和设备分布。",
               "操作行为：滚轮或缩放按钮可缩放视图，拖动可平移，双击或点击「重置」可复位。",
@@ -61840,6 +61842,21 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     background: linear-gradient(180deg, var(--panel), var(--panel-2));
   }
   .drawer-title { font-size: 18px; font-weight: 760; letter-spacing: .2px; }
+  #cabinetDetailModal .drawer-title { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+  #cabinetDetailModal .info-grid { gap: 6px; }
+  #cabinetDetailModal .info { padding: 6px 8px; }
+  #cabinetDetailModal .info .k { white-space: normal; }
+  #cabinetDetailModal .info .v { font-size: 16px; }
+  #cabinetDetailModal .info .v[style] .unit { color: inherit; }
+  .drawer-capacity-status {
+    padding: 3px 10px;
+    border: 1px solid color-mix(in srgb, var(--drawer-status-color) 45%, transparent);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--drawer-status-color) 12%, transparent);
+    color: var(--drawer-status-color);
+    font-size: 12px;
+    font-weight: 600;
+  }
   .drawer-sub { color: var(--muted); font-size: 12px; margin-top: 3px; }
   .close-btn { border: 1px solid var(--line); background: var(--panel); color: var(--text); width: 32px; height: 32px; border-radius: 9px; cursor: pointer; font-size: 14px; flex: none; }
   .close-btn:hover { border-color: var(--accent); color: var(--accent); }
@@ -62267,6 +62284,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     padding:0 16px;
   }
   html[data-r5-capacity] .capacity-page-heading > .brand {display:none}
+  html[data-r5-capacity] .capacity-page-heading :is(#cabinetClockPill,#cabinetScopePill) {display:none}
   .capacity-page-heading .capacity-level-tabs #capacityBackLedger{margin-left:auto}
   .capacity-page-heading .capacity-level-tabs .capacity-level-trigger{
     display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 2px;border:0;border-bottom:2px solid transparent;
@@ -62800,7 +62818,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       <h1 class="brand-title">机柜容量可视化</h1>
     </div>
     <div class="top-right">
-      <div class="pill"><span class="dot"></span><span>实时</span><b id="clock">--:--:--</b></div>
+      <div class="pill" id="cabinetClockPill"><span class="dot"></span><span>实时</span><b id="clock">--:--:--</b></div>
       <div class="pill" id="cabinetScopePill">范围 <b id="cabinetScopeLabel">A区-1号</b></div>
       <button class="btn" id="themeToggle" type="button"><span id="themeIcon">🌙</span><span id="themeLabel">深色</span></button>
       <button class="btn" id="resetBtn" type="button">重置视图</button>
@@ -65143,17 +65161,26 @@ function metricValue(c, metric) {`,
       /^( +)(<div><dt>功率使用率<\/dt><dd>\$\{pPct\(c\).*<\/dd><\/div>)$/m,
       (_, indent, markup) => indent + showMarkup('powerUsage', markup),
     ).replace(
-      /^ +<span class="status-tag" style="color:\$\{pc\}[^>\n]+>.*powerText\(c\.powerStatus\).*<\/span>\n/m,
+      /(<div class="section-title">容量指标<\/div>)\n +<div class="info-grid">\n([\s\S]*?)( +<div class="info"><div class="k">(?:额定|总)功率<\/div>[\s\S]*?)\n +<\/div>\n( +<div class="gauge-row"><span>U位容量<\/span>[^\n]*\n +<div class="gauge"[^\n]*)\n( +<div class="gauge-row"><span>功率容量<\/span>[^\n]*\n +<div class="gauge"[^\n]*)/,
+      (_, title, uItems, powerItems, uGauge, powerGauge) => {
+        const group = (metric, items, gauge) => {
+          const key = "'" + metric + "'";
+          const color = '${esc(metricColor(metricValue(c, ' + key + '), ' + key + '))}';
+          return [
+            '<section class="capacity-metric-group" style="--capacity-metric-color:' + color + '">',
+            gauge.replace(/ style="--c:[^"]+"/, ''),
+            '            <div class="info-grid">',
+            items.trimEnd().replace(/class="v" style="color:[^"]+"/, 'class="v capacity-metric-rate"'),
+            '            </div>',
+            '          </section>',
+          ].join('\n');
+        };
+        return title + '\n          ' + group('u', uItems, uGauge)
+          + '\n          ' + showMarkup('powerUsage', group('power', powerItems, powerGauge));
+      },
+    ).replace(
+      /^ +<div class="card-panel" style="margin-top:auto"><div class="section-title">上下电状态<\/div>[^\n]*\n/m,
       '',
-    ).replace(
-      /^( +)(<div class="info"><div class="k">(?:总功率|额定功率|已用功率|可用功率|功率使用率)<\/div>.*)$/gm,
-      (_, indent, markup) => indent + showMarkup('powerUsage', markup),
-    ).replace(
-      /^( +)(<div class="gauge-row"><span>功率容量<\/span>.*\n +<div class="gauge" style="--c:\$\{COLORS\.power\}">.*)$/m,
-      (_, indent, markup) => indent + showMarkup('powerUsage', markup),
-    ).replace(
-      /^( +)(<div class="card-panel" style="margin-top:auto"><div class="section-title">上下电状态<\/div>[^\n]*)$/m,
-      (_, indent, markup) => indent + showMarkup('powerStatus', markup),
     ).replace(
       '，${powerText(c.powerStatus)}">',
       '${referenceIndicatorVisible("cabinet","powerStatus") ? "，" + powerText(c.powerStatus) : ""}">',
@@ -65394,6 +65421,15 @@ function referenceMaterialColor(color) {
     ).replace(
       /(<span class="status-tag" [^>\n]+><i><\/i>)\$\{esc\(statusText\(c\)\)\}(<\/span>)/g,
       '$1${capacityStatus}$2',
+    ).replace(
+      /^ +<div class="card-panel">\n +<div class="section-title">机柜状态<\/div>\n +<div class="status-tags">\n[\s\S]*?(?=^ +<div class="card-panel">\n +<div class="section-title">容量指标<\/div>)/m,
+      '',
+    ).replace(
+      ' · ${c.totalU}U标准机柜 · 单击柜内设备或右侧清单可抽出查看</div>',
+      ' · ${c.totalU}U机柜 · 已装 ${c.devices.length} 台 IT 设备 · 单击柜内设备或右侧清单可抽出查看</div>',
+    ).replace(
+      '<div class="card-panel">\n          <div class="section-title">容量指标</div>',
+      '<div class="card-panel detail-capacity-panel">\n          <div class="section-title">容量指标</div>',
     );
     source = source.replace(
       /function rulerTexture\(totalU, light\) \{[\s\S]*?\n\}(?=\n\nfunction createCabinetScene)/,
@@ -65468,17 +65504,55 @@ function paintRulerTexture(texture, totalU, light) {
   width:min(1600px,calc(100vw - 40px));
   height:min(900px,calc(100dvh - 38px));
 }
-#detailDialog .detail-body {grid-template-columns:304px minmax(0,1fr) minmax(270px,21.5%)}
-#detailDialog .detail-head {align-items:center}
+#detailDialog .detail-body {
+  grid-template-columns:304px minmax(0,1fr) minmax(270px,21.5%);
+  grid-template-rows:minmax(0,1fr);
+}
+#detailDialog .detail-head {flex:none;align-items:center}
+#detailDialog .detail-col:first-child {overscroll-behavior:contain}
+#detailDialog .detail-col:first-child > .card-panel {flex-shrink:0}
+#detailDialog .detail-capacity-panel {display:flex;flex:1 0 auto;flex-direction:column;gap:12px}
+#detailDialog .detail-capacity-panel > .section-title {margin-bottom:0}
+#detailDialog .capacity-metric-group {
+  display:flex;
+  flex:1 0 auto;
+  flex-direction:column;
+  gap:6px;
+  padding:10px 12px;
+  border:1px solid var(--line);
+  border-radius:8px;
+}
+#detailDialog .capacity-metric-group .gauge-row {margin-top:0;color:var(--text);font-weight:500}
+#detailDialog .capacity-metric-group .gauge {--c:var(--capacity-metric-color);flex:none;margin-top:0}
+#detailDialog .capacity-metric-group .gauge-row > span:last-child,
+#detailDialog .capacity-metric-group .gauge-row b,
+#detailDialog .capacity-metric-group .capacity-metric-rate,
+#detailDialog .capacity-metric-group .capacity-metric-rate .unit {color:var(--capacity-metric-color)}
+#detailDialog .capacity-metric-group .info-grid {
+  flex:1 0 auto;
+  gap:8px;
+  margin-top:4px;
+  grid-auto-rows:minmax(max-content,clamp(52px,8dvh,72px));
+  align-content:space-evenly;
+}
+#detailDialog .capacity-metric-group:only-of-type {flex:none}
+#detailDialog .capacity-metric-group:only-of-type .info-grid {flex:none;align-content:start}
+#detailDialog .capacity-metric-group .info {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  min-width:0;
+  padding:6px 8px;
+}
+#detailDialog .capacity-metric-group .info:last-child:nth-child(odd) {grid-column:1/-1}
+#detailDialog .capacity-metric-group .info .v {font-size:16px}
 #detailDialog .detail-actions {flex:none;display:flex;align-items:center;gap:12px}
 #detailDialog .detail-actions .close-btn {flex:none}
 #detailDialog .detail-install-button {height:32px;padding:0 14px;white-space:nowrap}
 #detailDialog .detail-install-message {max-width:220px;color:var(--danger);font-size:12px}
 #detailDialog .detail-install-message:empty {display:none}
-#detailDialog .info .k,#detailDialog .info .v,#detailDialog .gauge-row span {white-space:nowrap}
-#detailDialog .status-tags {flex-direction:row;flex-wrap:wrap;align-items:center}
-#detailDialog .status-note {flex-basis:100%}
-#detailDialog .rack-stage {min-height:min(380px,48vh)}
+#detailDialog .info .v,#detailDialog .gauge-row span {white-space:nowrap}
+#detailDialog .rack-stage {min-height:0}
 #detailDialog .rack-hint {background:color-mix(in srgb,var(--panel) 88%,transparent);padding:4px 8px;border-radius:4px;margin-right:12px}
 #detailDialog .rack-plan-chip {
   --rack-plan-color:#128458;
@@ -65488,14 +65562,23 @@ function paintRulerTexture(texture, totalU, light) {
 [data-theme="dark"] #detailDialog .rack-plan-chip {--rack-plan-color:#64dfad}
 #detailDialog .rack-plan-chip b {color:inherit}
 #detailDialog .rack-plan-chip i {width:7px;height:7px;border-radius:50%;background:currentColor}
+@media(max-height:740px){
+  #detailDialog .detail-head {padding-block:12px}
+  #detailDialog .detail-body {gap:12px;padding:12px}
+  #detailDialog .detail-col {gap:12px}
+}
 @media(max-width:1400px){
   #detailDialog .detail-body {grid-template-columns:288px minmax(0,1fr) minmax(236px,23%)}
 }
 @media(max-width:1100px){
-  #detailDialog .detail-body {grid-template-columns:minmax(0,1fr) minmax(224px,30%);overflow:auto}
+  #detailDialog .detail-body {grid-template-columns:minmax(0,1fr) minmax(224px,30%);grid-template-rows:none;overflow:auto}
   #detailDialog .detail-body > .detail-col:first-child {grid-column:1/-1;order:1;overflow:visible}
   #detailDialog .detail-body > .detail-col:not(:first-child) {min-height:440px}
-  #detailDialog .info-grid {grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))}
+  #detailDialog .detail-capacity-panel {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(min(228px,100%),1fr));
+  }
+  #detailDialog .detail-capacity-panel > .section-title {grid-column:1/-1}
 }
 @media(max-width:650px){
   #detailDialog {width:calc(100vw - 24px)}
@@ -65900,8 +65983,9 @@ let cabinetDetailRenderer=null,detail3d=null;
 
     const visibleStatus = cabinetDetailStatus(c);
     const sc = visibleStatus.color;
-    const showPowerStatus = capacityIndicatorVisible('powerStatus');
     const showPowerUsage = capacityIndicatorVisible('powerUsage');
+    const uCapacityColor = capacityUtilColor(capacityRate(c.usedU,c.totalU), 'cabinet:u');
+    const powerCapacityColor = showPowerUsage ? capacityUtilColor(capacityRate(c.usedPower,c.totalPower), 'cabinet:power') : '';
     const devList = c.devices.slice().reverse().map((d) => `
       <div class="dev-item">
         <span class="dev-dot" style="background:${d.color};color:${d.color}"></span>
@@ -65914,8 +65998,8 @@ let cabinetDetailRenderer=null,detail3d=null;
       <div class="drawer-inner">
         <div class="drawer-head">
           <div>
-            <div class="drawer-title">${c.name}</div>
-            <div class="drawer-sub">${c.id} · ${c.room === 'A' ? 'A区-1号' : 'B区-2号'}机房 · ${c.row}列 · 42U标准机柜</div>
+            <div class="drawer-title">${c.name}<span class="drawer-capacity-status" style="--drawer-status-color:${sc}">${capacityEsc(visibleStatus.label)}</span></div>
+            <div class="drawer-sub">${c.id} · ${c.room === 'A' ? 'A区-1号' : 'B区-2号'}机房 · ${c.row}列 · ${c.totalU}U机柜 · 已装 ${c.devices.length} 台 IT 设备</div>
           </div>
           <button class="close-btn" data-action="close-detail" aria-label="关闭">✕</button>
         </div>
@@ -65923,39 +66007,25 @@ let cabinetDetailRenderer=null,detail3d=null;
         <div class="drawer-body">
           <div class="col">
             <div class="card-panel">
-              <div class="section-title">机柜状态</div>
-              <div style="display:flex;flex-direction:column;gap:8px;">
-                <span style="display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:10px;background:color-mix(in srgb, ${sc} 14%, transparent);border:1px solid color-mix(in srgb, ${sc} 45%, transparent);color:${sc};font-weight:700;font-size:13px;">
-                  <span style="width:8px;height:8px;border-radius:50%;background:${sc};box-shadow:0 0 9px ${sc}"></span>
-                  ${capacityEsc(visibleStatus.label)}
-                </span>
-                <span style="color:var(--muted);font-size:12px;padding-left:2px;">容纳 <b style="color:var(--text)">${c.devices.length}</b> 台 IT 设备</span>
-              </div>
-            </div>
-
-            <div class="card-panel">
               <div class="section-title">容量指标</div>
               <div class="info-grid">
                 <div class="info"><div class="k">总U位</div><div class="v">${c.totalU}<span class="unit">U</span></div></div>
                 <div class="info"><div class="k">已用U位</div><div class="v">${c.usedU}<span class="unit">U</span></div></div>
                 <div class="info"><div class="k">可用U位</div><div class="v">${c.freeU}<span class="unit">U</span></div></div>
             <div class="info"><div class="k">最大连续空闲 U 位</div><div class="v">${capacityNumber(longestFreeU(c))}<span class="unit">U</span></div></div>
-                <div class="info"><div class="k">U位使用率</div><div class="v" style="color:${capacityUtilColor(capacityRate(c.usedU,c.totalU), 'cabinet:u')}">${uPct(c)}<span class="unit">%</span></div></div>
+                <div class="info"><div class="k">U位使用率</div><div class="v" style="color:${uCapacityColor}">${uPct(c)}<span class="unit">%</span></div></div>
                 ${showPowerUsage ? `
                   <div class="info"><div class="k">额定功率</div><div class="v">${c.totalPower == null ? "待核对" : capacityNumber(c.totalPower)+" kW"}</div></div>
                   <div class="info"><div class="k">已用功率</div><div class="v">${c.usedPower == null ? "待核对" : capacityNumber(c.usedPower)+" kW"}</div></div>
                   <div class="info"><div class="k">可用功率</div><div class="v">${c.freePower == null ? "待核对" : capacityNumber(c.freePower)+" kW"}</div></div>
-                  <div class="info"><div class="k">功率使用率</div><div class="v" style="color:${capacityUtilColor(capacityRate(c.usedPower,c.totalPower), 'cabinet:power')}">${pPct(c) == null ? "—" : pPct(c)+"%"}</div></div>` : ''}
+                  <div class="info"><div class="k">功率使用率</div><div class="v" style="color:${powerCapacityColor}">${pPct(c) == null ? "—" : pPct(c)+"%"}</div></div>` : ''}
               </div>
-              <div class="gauge-row" style="margin-top:14px;"><span>U位容量</span><span><b>${c.usedU}</b> / ${c.totalU} U</span></div>
-              <div class="gauge" style="--c:${capacityUtilColor(capacityRate(c.usedU,c.totalU), 'cabinet:u')}"><i style="width:${uPct(c)}%"></i></div>
-              ${showPowerUsage ? `<div class="gauge-row" style="margin-top:12px;"><span>功率容量</span><span>${hasPower(c) ? capacityPowerPair(c.usedPower,c.totalPower)+" kW" : "待核对"}</span></div>
-                <div class="gauge" style="--c:${capacityUtilColor(capacityRate(c.usedPower,c.totalPower), 'cabinet:power')}"><i style="width:${pPct(c) ?? 0}%"></i></div>` : ''}
+              <div class="gauge-row" style="margin-top:14px;"><span>U位容量</span><span style="color:${uCapacityColor}"><b style="color:inherit">${c.usedU}</b> / ${c.totalU} U</span></div>
+              <div class="gauge" style="--c:${uCapacityColor}"><i style="width:${uPct(c)}%"></i></div>
+              ${showPowerUsage ? `<div class="gauge-row" style="margin-top:12px;"><span>功率容量</span><span style="color:${powerCapacityColor}">${hasPower(c) ? capacityPowerPair(c.usedPower,c.totalPower)+" kW" : "待核对"}</span></div>
+                <div class="gauge" style="--c:${powerCapacityColor}"><i style="width:${pPct(c) ?? 0}%"></i></div>` : ''}
             </div>
 
-            ${showPowerStatus ? `<div class="card-panel">
-              <div class="section-title">上下电状态</div><p>${powerText(c.powerStatus)} · 仅展示</p>
-            </div>` : ''}
             <div class="card-panel" style="margin-top:auto;">
               <div class="section-title">数据说明</div><p class="c3-source-note">当前为模拟读数。${showPowerUsage ? '额定功率为演示配置。' : ''}</p>
             </div>
@@ -66159,11 +66229,12 @@ let cabinetDetailRenderer=null,detail3d=null;
     render({ resetCardScroll: true });
   });
 
-  // clock
-  setInterval(() => {
-    const d = new Date();
-    document.getElementById('clock').textContent = d.toLocaleTimeString('zh-CN', { hour12: false });
-  }, 1000);
+  if (!document.documentElement.hasAttribute('data-r5-capacity')) {
+    setInterval(() => {
+      const d = new Date();
+      document.getElementById('clock').textContent = d.toLocaleTimeString('zh-CN', { hour12: false });
+    }, 1000);
+  }
 
   document.getElementById('roomSelect').value=state.room;
   document.getElementById('searchInput').value=state.search;
