@@ -3723,8 +3723,15 @@
         gap: 12px;
       }
 
-      .cabinet-iot-stats {
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      .cabinet-space-panel:has(> .cabinet-iot-stats) { container: cabinet-ledger / inline-size; }
+      .cabinet-space-stats.cabinet-iot-stats {
+        grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(248px, 1.15fr);
+      }
+      @container cabinet-ledger (max-width: 1199px) {
+        .cabinet-space-stats.cabinet-iot-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      }
+      @container cabinet-ledger (max-width: 579px) {
+        .cabinet-space-stats.cabinet-iot-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       }
 
       .it-iot-stats {
@@ -3780,6 +3787,22 @@
       .cabinet-iot-stats .is-bound .cabinet-space-stat-icon { color: #16864b; background: #eaf8f0; box-shadow: inset 0 0 0 1px #ccebd9; }
       .cabinet-iot-stats .is-alarm .cabinet-space-stat-value { color: #d9363e; }
       .cabinet-iot-stats .is-alarm .cabinet-space-stat-icon { color: #d9363e; background: #fff0f0; box-shadow: inset 0 0 0 1px #ffd5d5; }
+      @container cabinet-ledger (max-width: 1199px) {
+        .cabinet-space-stats.cabinet-iot-stats { gap: 8px; }
+        .cabinet-iot-stats .cabinet-space-stat { min-height: 64px; }
+        .cabinet-iot-stats .it-iot-stat-main {
+          flex-flow: row wrap; column-gap: 8px; align-items: center; align-content: center; padding: 7px 10px;
+        }
+        .cabinet-iot-stats .it-iot-stat-main.is-alarm-main { padding-bottom: 2px; }
+        .cabinet-iot-stats .cabinet-space-stat-value { margin-top: 0; font-size: 19px; }
+        .cabinet-iot-stats .cabinet-space-stat-sub { flex-basis: 100%; }
+        .cabinet-iot-stats .cabinet-space-stat-icon { width: 26px; height: 26px; top: 9px; right: 10px; }
+        .cabinet-iot-stats .it-iot-stat-alarm-options { gap: 1px; padding: 0 6px 5px; }
+        .cabinet-iot-stats .it-iot-stat-alarm-option { padding-inline: 3px; }
+      }
+      @container cabinet-ledger (max-width: 666px) {
+        .cabinet-iot-stats .cabinet-space-stat-icon { display: none; }
+      }
 
       .cabinet-space-stat.is-power {
         border-color: #cfe4ff;
@@ -4932,10 +4955,13 @@
       .list-page-surface .page-toolbar.is-iot-toolbar {
         display: grid;
         grid-template-columns: minmax(0, 1fr) max-content;
-        grid-template-rows: auto 16px;
         column-gap: 16px;
         row-gap: 0;
         align-items: start;
+      }
+
+      .list-page-surface .page-toolbar.is-iot-toolbar:has(> .iot-selection-slot) {
+        grid-template-rows: auto 16px;
         padding-bottom: 0;
       }
 
@@ -8870,22 +8896,6 @@
       .asset-detection-alarm-tooltip-line {
         display: block;
         margin-top: 6px;
-      }
-
-      .asset-detection-alarm-steps {
-        display: grid;
-        gap: 3px;
-        margin-top: 3px;
-      }
-
-      .asset-detection-alarm-step {
-        display: flex;
-        gap: 6px;
-      }
-
-      .asset-detection-alarm-step > span:first-child {
-        flex-shrink: 0;
-        color: #b8c7db;
       }
 
       .asset-detection-light-priority {
@@ -13647,7 +13657,29 @@
         counter-increment: step; content: counter(step); flex: none; display: grid; place-items: center;
         width: 21px; height: 21px; border-radius: 50%; background: #edf5ff; color: var(--primary); font-size: 12px;
       }
-      .cabinet-alarm-footer { justify-content: flex-end; padding: 18px 24px 24px; }
+      .cabinet-alarm-footer { justify-content: flex-end; flex-wrap: wrap; padding: 18px 24px 24px; }
+      .cabinet-alarm-heading strong:focus { outline: none; }
+      .alarm-change-meta { font-size: 12px; margin-top: 6px; color: #667b97; }
+      .cabinet-alarm-body .alarm-change-form { display: grid; gap: 7px; margin-top: 18px; }
+      .alarm-change-form > div { display: flex; align-items: center; justify-content: space-between; }
+      .alarm-change-form label { font-size: 13px; font-weight: 500; }
+      .alarm-change-form label::before { content: "*"; color: #e93442; margin-right: 4px; }
+      .alarm-change-form select, .alarm-change-form input {
+        min-width: 0; width: 100%; height: 36px; padding: 0 10px; font-size: 13px;
+        border: 1px solid var(--border); border-radius: 7px; color: var(--text); background: #fff;
+      }
+      .alarm-change-form select { margin-bottom: 6px; }
+      .alarm-change-form :is(input,select):focus { outline: 2px solid #e0eeff; border-color: var(--primary); }
+      .alarm-change-tip, .alarm-change-feedback {
+        margin-top: 14px; padding: 10px 12px; font-size: 13px; line-height: 1.6; border-radius: 7px;
+        background: #f1f7ff; color: #395e90;
+      }
+      .alarm-change-feedback { color: #a95700; background: #fff6e7; }
+
+      @media (max-width: 480px) {
+        .cabinet-alarm-footer { padding: 14px; gap: 8px; }
+        .cabinet-alarm-footer .btn { padding-inline: 9px; font-size: 13px; }
+      }
 
       .cabinet-iot-binding,
       .cabinet-iot-legend {
@@ -30548,10 +30580,18 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
         const ASSET_IOT_ALARM_DISPLAY_NAMES = {
           资产位置错误: "位置错误", 资产非法在架: "非法在架", 资产丢失: "资产丢失"
         };
+        const IOT_ALARM_ACTIONS = { 资产非法在架: "上架", 资产丢失: "下架", 资产位置错误: "变动" };
         const ASSET_IOT_ALARM_ADVICE = {
-          资产位置错误: ["核对实际机柜和 U 位。", "放错位置，移回台账登记位置。", "确认位置已调整，办理资产变动并更新台账。"],
-          资产非法在架: ["核对现场设备及资产台账。", "确认应上架，完成资产上架操作。", "未经授权，安排移除设备。"],
-          资产丢失: ["检查资产条通信及现场设备。", "设备仍在，检查或补绑标签。", "设备已移走，核对下架或变动记录，无记录则查找设备。"]
+          资产非法在架: ["核对现场设备、EIC 编码和上架授权。", "已获授权，补齐台账和上架记录。未获授权，安排移除设备。", "重新采集，确认告警已消除。"],
+          资产位置错误: ["核对设备序列号和标签，确认应在的机柜和 U 位。", "已批准迁移，更新台账位置。否则将设备移回原位。", "重新采集，确认现场位置与台账一致。"],
+          资产丢失: ["到台账标记的 U 位查看设备是否在架。", "设备在架，检查标签和资产条。设备不在，核查移出记录。", "核实设备去向，更新记录并确认告警已消除。"]
+        };
+        const cabinetDisplay = {
+          svg: (d) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`,
+          category: row => String(row.assetCategory || "—").split(/[>＞]/).at(-1).trim() || "—",
+          compactU: value => String(value || "—").replace(/^(\d+)U-\1U$/, "$1U").replace(/U-(\d+)U/, "U–$1U"),
+          missingLedgerText: row => row.monitoringStatus === "资产非法在架" && row.assetId && row.assetStatus === "空闲"
+            ? "资产空闲，未登记上架" : "无上架记录"
         };
 
         function assetIotAlarmDisplayName(value) {
@@ -30866,6 +30906,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
           "标签绑定状态", "标签编号", "assetStatus", "assetCode", "__actions"
         ];
         const EMPTY_LEDGER_IOT_FILTERS = { iotBindingStatus: "", iotMonitoringStatus: "", iotIdentifier: "", iotUnboundAssetStatus: "" };
+        const CABINET_UNTAGGED_FILTER = "设备未绑定标签";
         const LEDGER_IOT_BINDING_STATUSES = ["已绑定", "未绑定"];
         const IT_IOT_UNBOUND_ASSET_STATUSES = ["空闲", "在用", "其他"];
         const LEDGER_IOT_FILTERS = {
@@ -33845,9 +33886,11 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             scope: "资产管理",
             targetLabel: "IT设备台账 · 机柜管理 · 资产基础配置",
             showDescriptionDialog: true,
+            primaryLocationId: "view",
             locations: [
               { id: "config", label: "资产基础配置 · 物联开关", viewId: VIEW_IDS.TEMPLATE_CONFIG, annotations: ["config"] },
               { id: "view", label: "IT设备台账 · 物联视图", viewId: VIEW_IDS.IT_FACILITY, annotations: ["view", "spaceViewDropdown"] },
+              { id: "cards", label: "机柜台账 · 侧挂资产条", viewId: VIEW_IDS.CABINET, annotations: ["strip"] },
               { id: "cabinet", label: "机柜详情 · 柜内资产", viewId: VIEW_IDS.CABINET, annotations: ["strip", "lamps", "cabinetAlarmCompare", "cabinetUManagement", "cabinetCapacityLocate", "cabinetDetailSummary", "cabinetAlarmFilters", "cabinetRackLink", "cabinetLampHover", "cabinetSwitcher"] }
             ],
             detail: [
@@ -33859,7 +33902,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
               "点击物联告警后可按告警类型筛选，展开异常行可对照台账记录与现场采集结果。",
               "开启物联功能后，正式上架设备行显示定位入口；点击后高亮台账U位，资产条采集正常时同步触发15秒定位灯光。"
             ],
-            status: "设计中"
+            status: "设计完成"
           },
           {
             id: "V3R5-7470",
@@ -34022,17 +34065,18 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
           cabinetUManagement: ["U位管理", "在「柜内资产」页签，点击可用 U 位右侧的「U位管理」，查看当前机柜的全部 U 位。悬停任一格，左侧机柜图同步高亮对应的单个 U 位和编号，移出后取消高亮。||点击空闲 U 位可禁用，点击已禁用的 U 位可启用。已上架、已预占的 U 位不可更改。开启物联监控且采集正常时，有现场读数的 U 位也不可更改。||点击「确定」时重新核对本次修改的 U 位，全部通过后更新可用容量。若有 U 位已被占用或锁定，整批修改取消并提示重新核对。点击「取消」或关闭弹窗可放弃修改。"],
           spaceViewDropdown: ["取消空间视图下拉框", "IT设备、场地设施、机柜和备件台账取消顶部的「空间视图」下拉框，进入台账时直接展示左侧空间树和右侧资产列表。机柜资产视图还支持卡片展示。||选择「数据中心」可查看全局台账。选择具体空间节点后，可在顶部查询栏搜索该范围内的资产。"],
           config: ["资产管理物联功能开关", "开启并保存后，IT 设备台账可切换物联视图，机柜可查看资产条和 U 位灯带。||关闭后恢复基础资产界面，已有绑定保留。"],
-          view: ["IT 设备物联视图", "在 IT 设备台账右上角切换物联视图，查看名称、序列号、物联告警状态、物联监控位置、资产位置、标签绑定状态、标签编号、资产状态等字段。||从台账点击查看时，详情采用台账当前视图；详情右上角可按当前列表范围切换不同设备并查看对应字段，返回台账后保留原视图。"],
+          view: ["IT 设备物联视图", "在 IT 设备台账右上角切换物联视图，查看名称、序列号、物联告警状态、物联监控位置、资产位置、标签绑定状态、EIC 编码、资产状态等字段。||点击告警设备行的「处置建议」打开与机柜详情一致的「告警详情」弹窗，对比台账位置和现场位置，查看设备信息和处置步骤。点击「灯带定位」前往机柜，非法在架和位置错误按现场位置定位，资产丢失按台账位置定位。关闭弹窗保留列表筛选。||从台账点击查看时，详情采用台账当前视图；详情右上角可按当前列表范围切换不同设备并查看对应字段，返回台账后保留原视图。"],
           tag: ["电子标签绑定／解绑", "IT设备物联视图和机柜详情柜内资产的未绑定设备行提供“绑定标签”下拉入口，可选择匹配EIC或手动绑定，仅对当前设备操作。||匹配EIC展示匹配结果后由用户确认；手动绑定需输入未被其他设备占用的EIC编码。IT设备物联列表已绑定设备保留解绑入口，解绑时确认当前标签。||绑定状态、EIC编码、监控信息和绑定记录随同一资产数据同步更新。"],
           tagMatch: ["匹配EIC绑定", "IT设备物联视图的顶部绑定菜单支持勾选一台或多台设备匹配EIC；IT设备列表和机柜详情的未绑定设备也可通过行内绑定标签菜单匹配当前设备。物联监控已启用并接入时，系统先按设备与EIC的一对一匹配关系生成结果，展示匹配进度及各设备的匹配情况。||匹配到未被占用的EIC默认勾选；已绑定、无匹配或EIC已被占用时提示具体原因，无法直接绑定。用户可调整勾选范围，点击确认绑定后才执行并重新校验设备及EIC的绑定状态，取消不产生绑定或操作记录。||确认绑定后，按已采集的EIC实际位置和台账位置重新判断物联告警，IT设备台账及机柜详情同步展示监控位置、告警、告警数量及对应U位灯带。实际位置错误时标识相关实际U位及台账U位；资产条未绑定、未通信或无采集时保留缺失数据提示。原型中的新增匹配设备使用模拟采集记录。绑定操作记录同步更新。单台手动绑定通过设备行的“绑定标签”菜单完成。"],
           strip: ["机柜资产条绑定／解绑", "开启物联监控后，机柜卡片在机柜图右侧显示资产条，切换 U 位、功率和上下电状态时保留。未绑定显示灰色虚线，已绑定按采集状态显示绿色（采集正常）、橙色（未通信）或蓝紫色（待接入）。悬停机柜图或键盘聚焦可查看状态。||机柜详情右上角展示采集状态，点击「资产条」可查看绑定信息和 SN。||机柜图底部并排展示上部、中部、下部的温湿度。采集异常或读数缺失时，对应数值显示“—”。||物联视图列表提供绑定和解绑入口。解绑后机柜详情不再显示温湿度和 U 位灯带。"],
           lamps: ["U 位灯带说明", "机柜下方展示告警、占用、预占和空闲图例，点击机柜名称旁的灯带说明可查看各 U 位状态的灯光方式。||灯光颜色与闪烁方式读取资产检测设备配置。资产条未正常采集时不显示实时灯带，温湿度显示—。"],
           cabinetAlarmFilters: ["机柜物联告警筛选与排序", "「全部告警」按告警记录统计，数量等于位置错误、非法在架和资产丢失三类之和。点击任一类型，只显示该类记录。||全部告警和各分类均按本柜起始 U 位从小到大排列。本柜读到的标签按实际 U 位排，设备未读到或在其他机柜读到时按本柜台账 U 位排。同一起始 U 位，先显示本柜现场采集记录，再显示台账记录。||位置错误指实际机柜或 U 位与台账不符。非法在架指现场读到了标签，但没有对应的上架记录。资产丢失指台账已登记上架，采集正常时却未读到对应标签。||点击告警行对照台账和现场数据，切换筛选条件时收起已展开的记录。已上架设备数仍按台账统计，不随告警筛选变化。"],
-          cabinetAlarmCompare: ["展开告警行核对台账与现场", "点击「物联告警」后，点击异常行或资产名称左侧的箭头，展开台账记录与现场采集结果。再次点击收起，展开其他行时自动收起上一行。||位置错误时对照两侧的机房、机柜和 U 位。非法在架时，台账侧提示无上架记录，未绑定资产标签在现场侧展示 EIC 编码和实际 U 位。资产丢失时保留台账位置，现场侧提示未检测到标签。||悬停行时联动左侧机柜图。点击查看、定位或处置建议单独执行对应操作，不切换展开状态。"],
+          cabinetAlarmCompare: ["展开告警行核对台账与现场", "点击「物联告警」后，点击异常行或资产名称左侧的箭头，展开台账记录与现场采集结果。再次点击收起，展开其他行时自动收起上一行。||位置错误时对照两侧的机房、机柜和 U 位。非法在架时，已绑定资产且资产状态为空闲的，台账侧显示「资产空闲，未登记上架」。标签未关联资产时，台账侧显示「无上架记录」和「标签未绑定资产」。现场侧展示 EIC 编码和实际 U 位。资产丢失时保留台账位置，现场侧提示未检测到标签。||悬停行时联动左侧机柜图。点击查看、定位或处置建议单独执行对应操作，不切换展开状态。"],
           cabinetRackLink: ["机柜图与柜内资产列表联动", "鼠标悬停或键盘聚焦机柜图中的正式上架设备时，右侧柜内资产列表高亮对应记录；若记录在滚动区域之外，则自动滚动到可见位置。||悬停列表记录时，机柜图高亮对应设备及U位范围，并同步高亮U位刻度和可用的灯带标记；现场检测记录按其对应U位范围联动。||移出悬停或焦点后取消临时高亮；当前列表筛选条件继续生效。||定位入口：开启物联功能后，正式上架设备行的操作列显示“定位”；关闭物联功能时隐藏，现场检测异常可在告警弹窗按当前机柜实测 U 位定位。预占设备不提供定位。||点击定位：按该设备的台账起始U位及U高高亮机柜图中的设备和完整U位范围。机柜已绑定资产条且采集正常时，对应全部U位灯带切换为配置规则中的定位灯光方式（默认红灯闪烁）；未绑定资产条或采集异常时仅支持机柜图定位。||灯光优先级：定位优先于告警及其他灯光状态，告警信息仍保留。15秒后灯带自动恢复当前应显示的状态；再次点击定位重新计时，切换定位目标时原目标灯光恢复。"],
           cabinetLampHover: ["U位灯带样式优化（方案 C）及异常提示", "适用范围：机柜详情柜内资产、IT设备详情位置信息中的机柜图。||样式规则：将条形指示灯与U位编号合并至宽48px的浅色圆角轨道。条形灯宽5px，高度最多11px，随U位行高适配；灯带每一行与柜体对应U位准确对齐。||状态规则：灯光颜色、常亮、闪烁与原灯光方式配置联动。告警行使用浅红底色和红色编号；定位或列表联动时以蓝色边框及浅蓝底色高亮整行。||交互规则：鼠标悬停对应U位时显示U位编号、当前灯带状态和灯光方式；存在异常时追加具体告警类型（位置错误、非法在架、资产丢失），支持显示同一U位的多项告警。||展示条件：机柜已绑定资产条且有有效监测数据时展示一体化灯带及提示，无有效灯带数据时仅展示U位刻度。"],
           cabinetAlarms: ["机柜物联异常统计与筛选", "按当前空间和查询条件统计存在位置错误、非法在架、资产丢失的机柜数量。物联告警卡片汇总至少存在一种告警的机柜数，跨告警类型按机柜去重；各子指标分别按机柜去重，包含柜内资产记录与现场检测异常。||点击卡片筛选所有异常机柜，点击子指标筛选对应异常机柜，再次点击取消筛选；切换指标直接刷新列表。"],
-          cabinetBindingStats: ["机柜资产条绑定统计", "按当前空间、查询条件及异常筛选结果统计机柜总数、已绑定资产条机柜、未绑定资产条机柜、通信异常机柜。绑定率=已绑定机柜数/机柜总数。||通信情况仅统计已绑定机柜，区分采集正常、未通信和待接入，待接入不计为通信异常。||点击指标筛选对应机柜，再次点击取消筛选。点击机柜总数清除资产条绑定和通信状态筛选；统计保留当前空间及异常筛选范围，绑定或解绑后自动更新。"]
+          cabinetUntagged: ["未绑定标签的机柜数", "当前空间和查询范围内，机柜中只要有一台已上架的 IT 设备未绑定电子标签，就计入一次。预占设备、空柜和仅在现场读到的未绑定资产标签不计入。||按台账统计，无需机柜绑定资产条或正常通信。未绑定标签本身不计入物联告警。||点击卡片查看对应机柜，再次点击取消。可叠加资产条绑定状态和采集状态筛选。点击物联告警或其子项可切换筛选。"],
+          cabinetBindingStats: ["机柜资产条绑定统计", "按当前空间、查询条件及设备筛选结果统计机柜总数、已绑定资产条机柜、未绑定资产条机柜、通信异常机柜。绑定率=已绑定机柜数/机柜总数。||通信情况仅统计已绑定机柜，区分采集正常、未通信和待接入，待接入不计为通信异常。||点击指标筛选对应机柜，再次点击取消筛选。点击机柜总数清除资产条绑定和通信状态筛选；统计保留当前空间及设备筛选范围，绑定或解绑后自动更新。"]
         };
 
         function renderAssetIotDemandAttrs(key) {
@@ -35032,7 +35076,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
                 assetIotEnabledDraft: null,
                 assetIotView: false,
                 cabinetAssetIotView: false,
-                cabinetLedgerAlarmFilter: "",
+                cabinetLedgerDeviceFilter: "",
                 assetIotPreview: null,
                 assetIotBindingDialog: null,
                 assetIotBatchDialog: null,
@@ -35902,14 +35946,14 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             this.emit();
           }
 
-          locateRequirementDescriptionTarget(locationId) {
+          locateRequirementDescriptionTarget(locationId, reqId = this.state.ui.requirementDescriptionDialog?.reqId) {
             const ui = this.state.ui;
-            const requirement = VERSION_REQUIREMENTS.find((item) => item.id === ui.requirementDescriptionDialog?.reqId);
+            const requirement = VERSION_REQUIREMENTS.find((item) => item.id === reqId);
             const location = requirement?.locations?.find((item) => item.id === locationId);
             if (!location) return [];
 
             let cabinet = null;
-            if (location.viewId === VIEW_IDS.CABINET) {
+            if (location.id === "cabinet") {
               const cabinets = this.getListRows(VIEW_IDS.CABINET);
               cabinet = cabinets.find((row) => this.getAssetIotLamp(row.id, 1)) ||
                 cabinets.find((row) => this.getAssetIotStrip(row.id)) || cabinets[0];
@@ -35922,6 +35966,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             this.setView(location.viewId);
             if (ui.currentView !== location.viewId || ui.guidePage) return [];
             ui.requirementDescriptionDialog = null;
+            ui.requirementUserStoryDrawer = null;
             ui.demandExplainEnabled = true;
             ui.demandExplainModule = requirement.module || "asset";
             ui.versionRequirementFilter = requirement.version;
@@ -35936,6 +35981,10 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
               ui.assetIotView = true;
             }
 
+            if (location.id === "cards") {
+              ui.cabinetAssetIotView = false;
+              ui.cabinetSpaceDisplayMode = "card";
+            }
             if (cabinet) this.openDetailPage(VIEW_IDS.CABINET, cabinet.id);
             else this.emit();
             if (ui.assetIotPreview) {
@@ -36104,6 +36153,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             const viewId = VIEW_IDS.CABINET;
             if (!this.isLedgerIotFilterEnabled(viewId)) return;
             const ui = this.state.ui;
+            if (value === "全部" && ui.cabinetLedgerDeviceFilter === CABINET_UNTAGGED_FILTER) ui.cabinetLedgerDeviceFilter = "";
             const current = this.readLedgerIotFilters(viewId, ui.filters[viewId]);
             const monitoring = LEDGER_IOT_FILTERS[viewId].monitoringStatuses.includes(value) ? value : "";
             const binding = monitoring ? "已绑定" : LEDGER_IOT_BINDING_STATUSES.includes(value) ? value : "";
@@ -36347,7 +36397,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
           }
 
           resetFilter(viewId) {
-            if (viewId === VIEW_IDS.CABINET) this.state.ui.cabinetLedgerAlarmFilter = "";
+            if (viewId === VIEW_IDS.CABINET) this.state.ui.cabinetLedgerDeviceFilter = "";
             delete this.state.ui.ledgerIotFilterDrafts[viewId];
             this.state.ui.filters[viewId] = {
               keyword: "",
@@ -36752,6 +36802,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             const observed = this.isIotPlacementOnline(reading) ? reading : null;
             const expected = asset.assetStatus === "在用"
               ? this.resolveAssetIotPlacement(asset.assetLocation, asset.startU, asset.uHeight) : null;
+            result.expectedPosition = expected;
             const rackTarget = this.getAssetIotExecutionPlacement(asset, VIEW_IDS.IT_RACK);
             const downTarget = this.getAssetIotExecutionPlacement(asset, VIEW_IDS.IT_OFF_SHELF, expected);
             const samePosition = (first, second) => first && second && first.cabinetId === second.cabinetId && first.unit === second.unit;
@@ -36766,6 +36817,155 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
               if (result.alarmStatus === "资产丢失") result.alarmPosition = expected;
             }
             return result;
+          }
+
+          // 各类告警分别使用 IT 设备对应活动的已保存流程配置。
+          getAlarmRoute(status) {
+            const action = IOT_ALARM_ACTIONS[status];
+            const viewId = this.getProcessFlowActivity(VIEW_IDS.IT_FACILITY, action)?.activity.flowViewId;
+            return { action, viewId, enabled: !!viewId && this.isProcessFlowEnabled(viewId) };
+          }
+
+          pendingAlarmAction(viewId, label, assetId) {
+            return this.state.ui.itAssetWorkflows?.[viewId]?.orders.find(order =>
+              order.alarmAction && ["待审核", "待执行", "执行中"].includes(order.status) &&
+              (order.alarmAction.label === label || (assetId && order.alarmAction.assetId === assetId)));
+          }
+
+          alarmWarehouses() {
+            const locations = this.getListRows(VIEW_IDS.IT_FACILITY)
+              .map(row => row.assetLocation).filter(path => path && path.endsWith("库房"));
+            return [...new Set([...locations, "2号楼>B1层>B104库房"])].sort();
+          }
+
+          checkAlarmAction(request, executing = false) {
+            const { assetId, status, label, source, observed, target, warehouse, unassigned, height } = request;
+            const asset = this.getRowById(VIEW_IDS.IT_FACILITY, assetId);
+            const { action } = this.getAlarmRoute(status);
+            if (!asset) return "请选择与现场标签对应的空闲设备。";
+            const tag = this.getAssetIotTag(assetId);
+            const same = (a, b) => a && b && a.cabinetId === b.cabinetId && a.unit === b.unit;
+            const stale = "设备、标签或位置已变化，请重新核对告警。";
+            if (!this.isAssetIotConnected() || Number(asset.uHeight || 1) !== height) return stale;
+            if (unassigned) {
+              const reading = this.getAssetIotReadings().find(item => item.label === label);
+              if (action !== "上架" || tag || Object.values(this.state.data.assetIotBindings.tag).includes(label) ||
+                  !same(reading, observed) || !this.isIotPlacementOnline(reading)) return stale;
+            } else if (!tag || tag.label !== label || (!executing && tag.alarmStatus !== status) ||
+                (source && !same(tag.expectedPosition, source)) || (observed && !same(tag.observedPosition, observed))) {
+              return stale;
+            }
+            if (action === "下架") {
+              if (!source || tag.observedPosition || !this.isIotPlacementOnline(source)) return stale;
+              return this.alarmWarehouses().includes(warehouse) ? "" : "请核实设备去向并选择下架后的库房。";
+            }
+            if (!observed || (action === "变动" && !source) || (action === "上架" && asset.assetStatus !== "空闲")) return stale;
+            if (same(target, source)) return "新位置与台账位置相同，请重新选择。";
+            const cabinet = this.getRowById(VIEW_IDS.CABINET, target.cabinetId);
+            if (!cabinet) return "请选择目标机柜。";
+            const inventory = this.getCabinetInventory(cabinet);
+            const end = target.unit + height - 1;
+            if (!Number.isInteger(target.unit) || target.unit < 1 || end > inventory.totalU) {
+              return "设备高 " + height + "U，请填写有效的开始 U 位，结束位置不能超过 " + inventory.totalU + "U。";
+            }
+            const overlaps = (unit, height) => unit <= end && unit + height > target.unit;
+            const other = inventory.mountedRows.find(row => row.assetId !== assetId && overlaps(row.startUNumber, row.uHeightNumber));
+            if (other) return "目标 U 位已被「" + other.name + "」占用，请先核实占用情况。";
+            if (inventory.reservedRows.some(row => overlaps(row.startUNumber, row.uHeightNumber))) return "目标 U 位已预占，请先核实预占安排。";
+            if (inventory.rackUnits.some(slot => slot.tone === "removed" && overlaps(slot.unit, 1))) return "目标 U 位已禁用，请重新选择。";
+            if (this.isIotPlacementOnline(target) && this.getAssetIotReadings().some(reading =>
+              reading.cabinetId === target.cabinetId && reading.label !== label && overlaps(Number(reading.unit), Number(reading.height) || 1))) {
+              return "目标 U 位检测到其他标签，请先核实现场位置。";
+            }
+            return "";
+          }
+
+
+          openAlarmApproval(order) {
+            const { viewId } = this.getAlarmRoute(order.alarmAction.status);
+            const ui = this.state.ui;
+            const workflow = this.ensureItAssetWorkflowState(viewId);
+            workflow.returnContext = { viewId: ui.currentView, detailPage: ui.detailPage,
+              alarmOrigin: ui.detailPage?.viewId === VIEW_IDS.CABINET ? "返回机柜" : "返回台账" };
+            ui.detailPage = null;
+            ui.currentView = viewId;
+            this.openItAssetWorkflowProcess(viewId, order.id, false);
+          }
+
+          submitAlarmAction(request) {
+            const { assetId, status, label, target, source, warehouse, height } = request;
+            const { action, viewId, enabled } = this.getAlarmRoute(status);
+            if (!viewId || enabled !== request.enabled) return "流程配置已变化，请重新打开告警。";
+            const pending = this.pendingAlarmAction(viewId, label, assetId);
+            if (pending) {
+              if (pending.alarmAction.label !== label) return "该设备已有未完成的申请，请先处理。";
+              this.openAlarmApproval(pending);
+              return "";
+            }
+            const error = this.checkAlarmAction(request);
+            if (error) return error;
+            const asset = this.getRowById(VIEW_IDS.IT_FACILITY, assetId);
+            const placement = target || source;
+            const cabinet = this.getRowById(VIEW_IDS.CABINET, placement.cabinetId);
+            const path = this.getCabinetPlacementPath(cabinet, true);
+            const context = { cabinetId: cabinet.id, cabinetName: cabinet.name, unit: placement.unit, uHeight: height };
+            if (!enabled) {
+              if (action === "变动") this.applyAlarmChange(request);
+              else {
+                const result = this.applyItAssetLifecycleResult(action, asset, { ...context, destination: warehouse });
+                if (!result.target) return result.message;
+              }
+              const message = request.unassigned ? "上架已完成，标签尚未绑定，请核实后绑定。" :
+                action !== "下架" && this.getAssetIotTag(assetId)?.alarmStatus !== "正常"
+                  ? "台账已更新，位置仍不一致，请核实现场。" : asset.name + " · " + asset.assetLocation;
+              this.pushToast(action + "成功", message, "success");
+              return "";
+            }
+            const workflow = this.ensureItAssetWorkflowState(viewId);
+            const config = this.getItAssetWorkflowConfig(viewId);
+            const createdAt = new Date().toLocaleString("sv-SE", { timeZone: "Asia/Shanghai" });
+            const detail = action === "下架" ? { warehouse } : {
+              [action === "上架" ? "rackPosition" : "newLocation"]: path, startU: String(target.unit)
+            };
+            const order = {
+              id: config.codePrefix + createdAt.slice(0, 10).replaceAll("-", "") + String(workflow.orders.length + 1).padStart(4, "0"),
+              name: config.defaultName + " · " + asset.name, creator: "系统管理员", initiatedByMe: true,
+              createdAt, status: "待审核", approver: "资产管理员", executor: "现场运维人员",
+              description: assetIotAlarmDisplayName(status) + " · " + label + "，" + asset.assetLocation + " → " +
+                (warehouse || this.formatAssetIotPlacement(target)) + (request.unassigned ? "（标签尚未绑定）" : ""),
+              sourceContext: context, alarmAction: request,
+              assets: [{ ...asset, assetRowId: asset.id, status: asset.assetStatus, ...detail }]
+            };
+            workflow.orders.unshift(order);
+            this.openAlarmApproval(order);
+            return "";
+          }
+
+          applyAlarmChange(change) {
+            const asset = this.getRowById(VIEW_IDS.IT_FACILITY, change.assetId);
+            asset.assetLocation = this.formatAssetIotPlacement(change.target);
+            asset.startU = String(change.target.unit);
+            // 机柜库存和灯带由台账与独立读数计算，变动不改写现场读数。
+          }
+
+          decideAlarmAction(order, decision) {
+            if (order.status !== "待审核") return "申请已处理，请刷新后查看。";
+            if (decision === "agree") {
+              const error = this.checkAlarmAction(order.alarmAction);
+              if (error) return error;
+              if (order.alarmAction.status === "资产位置错误") {
+                this.applyAlarmChange(order.alarmAction);
+                order.status = "已完成";
+                order.executedAt = new Date().toLocaleString("sv-SE", { timeZone: "Asia/Shanghai" });
+              } else {
+                // 上下架沿用原型的审批、执行两个节点。
+                order.status = "待执行";
+              }
+            } else {
+              order.status = decision === "reject" ? "已驳回" : "已拒绝";
+            }
+            order.processDecision = decision;
+            return "";
           }
 
           getCabinetIotAlarms(cabinetId, assetTags = null) {
@@ -37058,23 +37258,23 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             if (ui.currentView !== VIEW_IDS.CABINET || !ui.assetIotEnabled) return;
             if (ui.cabinetAssetIotView === useIotView) return;
             ui.cabinetAssetIotView = useIotView;
-            if (!useIotView) ui.cabinetLedgerAlarmFilter = "";
+            if (!useIotView) ui.cabinetLedgerDeviceFilter = "";
             ui.batchSelectionMenuOpen = null;
             ui.exportMenuOpen = null;
             this.closeRowMoreMenu(false);
             this.emit();
           }
 
-          getCabinetLedgerAlarmFilter() {
-            const status = this.state.ui.cabinetLedgerAlarmFilter;
-            return this.isCabinetIotLedgerMode() && (status === "全部告警" || Object.hasOwn(ASSET_IOT_ALARM_DISPLAY_NAMES, status)) ? status : "";
+          getCabinetLedgerDeviceFilter() {
+            const status = this.state.ui.cabinetLedgerDeviceFilter;
+            return this.isCabinetIotLedgerMode() ? status : "";
           }
 
-          toggleCabinetLedgerAlarmFilter(status) {
+          toggleCabinetLedgerDeviceFilter(status) {
             const ui = this.state.ui;
             if (ui.currentView !== VIEW_IDS.CABINET || !this.isCabinetIotLedgerMode() ||
-              (status !== "全部告警" && !Object.hasOwn(ASSET_IOT_ALARM_DISPLAY_NAMES, status))) return;
-            ui.cabinetLedgerAlarmFilter = this.getCabinetLedgerAlarmFilter() === status ? "" : status;
+              (status !== CABINET_UNTAGGED_FILTER && status !== "全部告警" && !Object.hasOwn(ASSET_IOT_ALARM_DISPLAY_NAMES, status))) return;
+            ui.cabinetLedgerDeviceFilter = this.getCabinetLedgerDeviceFilter() === status ? "" : status;
             ui.pagers[VIEW_IDS.CABINET] = 1;
             if (ui.listSelections) ui.listSelections[VIEW_IDS.CABINET] = [];
             ui.batchSelectionMenuOpen = null;
@@ -37083,14 +37283,20 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             this.emit();
           }
 
-          getCabinetLedgerAlarmGroups(rows) {
+          getCabinetLedgerDeviceGroups(rows) {
             const groups = Object.fromEntries(Object.keys(ASSET_IOT_ALARM_DISPLAY_NAMES).map(status => [status, []]));
             groups.全部告警 = [];
-            if (!this.isAssetIotConnected()) return groups;
+            groups[CABINET_UNTAGGED_FILTER] = [];
+            const connected = this.isAssetIotConnected();
             const assetTags = new Map(this.getListRows(VIEW_IDS.IT_FACILITY).map(asset => [asset.id, this.getAssetIotTag(asset.id)]));
             for (const row of rows) {
-              const inventory = this.getCabinetInventory(row);
-              const statuses = new Set(inventory.mountedRows.map(device => this.getItIotAlarmStatus(assetTags.get(device.assetId))));
+              const { mountedRows } = this.getCabinetInventory(row);
+              // 只检查台账中已上架的 IT 设备，每柜最多计一次，独立于资产条及通信状态。
+              if (mountedRows.some(({ assetId }) => assetTags.has(assetId) && !assetTags.get(assetId))) {
+                groups[CABINET_UNTAGGED_FILTER].push(row);
+              }
+              if (!connected) continue;
+              const statuses = new Set(mountedRows.map(device => this.getItIotAlarmStatus(assetTags.get(device.assetId))));
               for (const alarm of this.getCabinetIotAlarms(row.id, assetTags)) {
                 if (alarm.status !== "资产丢失") statuses.add(alarm.status);
               }
@@ -37103,8 +37309,8 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
 
           getCabinetLedgerRows() {
             const rows = this.getCabinetLedgerScopeRows();
-            const status = this.getCabinetLedgerAlarmFilter();
-            return status ? this.getCabinetLedgerAlarmGroups(rows)[status] : rows;
+            const status = this.getCabinetLedgerDeviceFilter();
+            return status ? this.getCabinetLedgerDeviceGroups(rows)[status] : rows;
           }
 
           getCabinetLedgerScopeRows(ignoreIotStatuses = false) {
@@ -37125,7 +37331,8 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
 
           isAssetIotVisible(viewId) {
             const ui = this.state.ui;
-            return ui.assetIotEnabled || ui.assetIotPreview?.viewId === viewId;
+            return ui.assetIotEnabled || ui.assetIotPreview?.viewId === viewId
+              || (viewId === VIEW_IDS.CABINET && ui.detailPage?.viewId === VIEW_IDS.CABINET && this.isAssetIotLedgerMode());
           }
 
           isAssetIotLedgerMode() {
@@ -38578,6 +38785,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
               } : {}),
               activeTab: options.activeTab || (viewId === VIEW_IDS.CABINET ? "contains" : "basic"),
               ...(viewId === VIEW_IDS.CABINET ? {
+                cabinetListGroup: options.cabinetListGroup || "mounted",
                 cabinetSwitchIds: options.cabinetSwitchIds ?? this.getCabinetDetailScope(rowId, options.returnToCapacity)
               } : {}),
               historyRange: "全部",
@@ -41697,7 +41905,8 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             const opinion = String(opinionInput?.value || "").trim();
             const requiresOpinion = dialog.decision === "reject" || dialog.decision === "decline";
             if (requiresOpinion && !opinion) {
-              this.pushToast("请填写处理意见", "驳回或拒绝入库单时需填写处理意见。", "warning");
+              const task = dialog.workflowViewId && this.getProcessFlowActivityByFlowView(dialog.workflowViewId)?.activity.label;
+              this.pushToast("请填写处理意见", "驳回或拒绝" + (task ? task + "申请" : "入库单") + "时需填写处理意见。", "warning");
               return;
             }
             const order = dialog.consumableViewId
@@ -41713,7 +41922,16 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             order.processOpinion = opinion;
             order.processFiles = Array.isArray(dialog.files) ? [...dialog.files] : [];
             if (dialog.workflowViewId === VIEW_IDS.IT_RACK) order.processDecision = dialog.decision;
-            if (dialog.decision === "agree") {
+            if (order.alarmAction) {
+              const error = this.decideAlarmAction(order, dialog.decision);
+              if (error) {
+                this.pushToast("无法处理申请", error, "warning");
+                return;
+              }
+              const text = order.status === "待执行" ? "审批已通过，请在待我处理中执行" + IOT_ALARM_ACTIONS[order.alarmAction.status] + "。"
+                : order.status === "已完成" ? "已更新台账位置，请核对现场采集结果。" : "台账未变动。";
+              this.pushToast(order.status, text, "info");
+            } else if (dialog.decision === "agree") {
               order.status = dialog.workflowViewId ? "待执行" : "已完成";
               this.pushToast("已同意", dialog.consumableViewId ? "耗材流程单审核通过，库存业务将按单据执行。" : dialog.workflowViewId ? "流程单审核通过，已进入“执行完成”节点，尚未更新资产台账。" : "入库单审核通过，资产将写入 IT硬件台账。", "success");
             } else if (dialog.decision === "reject") {
@@ -41732,7 +41950,8 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             } else if (dialog.workflowViewId) {
               const workflow = this.ensureItAssetWorkflowState(dialog.workflowViewId);
               workflow.mode = "list";
-              workflow.tab = dialog.decision === "agree" ? "pending" : "all";
+              if (workflow.returnContext?.alarmOrigin) workflow.returnContext = null;
+              workflow.tab = order.alarmAction ? (order.status === "待执行" ? "pending" : "processed") : dialog.decision === "agree" ? "pending" : "all";
               workflow.activeId = "";
               workflow.readonly = false;
             } else {
@@ -41812,7 +42031,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
           }
 
           getProcessFlowUnfinishedOrders(flowViewId) {
-            const terminal = new Set(["已完成", "已拒绝", "已撤销", "已终止"]);
+            const terminal = new Set(["已完成", "已拒绝", "已驳回", "已撤销", "已终止"]);
             return this.getProcessFlowOrders(flowViewId).filter((order) => !terminal.has(order.status));
           }
 
@@ -42631,6 +42850,13 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             const order = this.getItAssetWorkflowOrder(viewId, workflow?.activeId);
             const config = this.getItAssetWorkflowConfig(viewId);
             if (!workflow || !order || !config || order.status !== "待执行") return;
+            if (order.alarmAction) {
+              const error = this.checkAlarmAction(order.alarmAction, true);
+              if (error) {
+                this.pushToast("执行失败", error, "warning");
+                return;
+              }
+            }
             const actionByKey = { rack: "上架", offShelf: "下架", moveOut: "迁出" };
             const action = actionByKey[config.key];
             if (action) {
@@ -42651,7 +42877,8 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
               order.executionResult = results.map((item) => item.message).join("；");
             }
             order.status = "已完成";
-            order.executedAt = "2026-07-20 10:30:00";
+            order.executedAt = order.alarmAction ? new Date().toLocaleString("sv-SE", { timeZone: "Asia/Shanghai" }) : "2026-07-20 10:30:00";
+            if (workflow.returnContext?.alarmOrigin) workflow.returnContext = null;
             order.executionNode = "执行完成";
             workflow.mode = "list";
             workflow.tab = "processed";
@@ -45271,7 +45498,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
               if (!ui.assetIotEnabled) {
                 ui.assetIotView = false;
                 ui.cabinetAssetIotView = false;
-                ui.cabinetLedgerAlarmFilter = "";
+                ui.cabinetLedgerDeviceFilter = "";
               }
             }
             this.pushToast("配置已保存", "资产基础配置已暂存到当前原型状态。编号规则仅影响之后新生效的资产；提醒规则只影响之后的新消息。", "success");
@@ -50179,6 +50406,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
               }))
               .filter((group) => group.items.length > 0);
             const renderRequirementItem = (item) => {
+              const primaryLocation = item.locations?.find((location) => location.id === item.primaryLocationId);
               const isPaused = item.status === "挂起";
               const statusClass = isPaused
                 ? "is-paused"
@@ -50203,7 +50431,8 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
                   </div>
                   <div class="version-req-item-actions">
                     <button class="version-req-item-action is-link" type="button" data-action="open-requirement-user-story" data-id="${escapeHtml(item.id)}">用户故事</button>
-                    <button class="version-req-item-action is-primary" type="button" data-action="open-version-req-target" data-id="${escapeHtml(item.id)}">${item.showDescriptionDialog ? "查看说明" : "定位功能"}</button>
+                    <button class="version-req-item-action ${primaryLocation ? "is-link" : "is-primary"}" type="button" data-action="open-version-req-target" data-id="${escapeHtml(item.id)}">${item.showDescriptionDialog ? "查看说明" : "定位功能"}</button>
+                    ${primaryLocation ? `<button class="version-req-item-action is-primary" type="button" data-action="locate-requirement-description-target" data-id="${escapeHtml(item.id)}" data-location="${escapeHtml(primaryLocation.id)}" title="定位到${escapeHtml(primaryLocation.label)}">定位功能</button>` : ""}
                   </div>
                 </div>
               </article>
@@ -50828,15 +51057,15 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
           renderItAssetWorkflowList(viewId, workflow, config) {
             const tabs = [["all", "全部"], ["pending", "待我处理"], ["cc", "抄送我的"], ["processed", "已处理"], ["mine", "我发起的"], ["department", "部门工单"], ["shift", "班组工单"], ["draft", "草稿"]];
             const keyword = String(workflow.keyword || "").trim().toLowerCase();
-            const terminalStatuses = new Set(["已完成", "已拒绝", "已撤销", "已终止"]);
+            const terminalStatuses = new Set(["已完成", "已拒绝", "已撤销", "已终止", "已驳回"]);
             const sourceOrders = workflow.onlyUnfinished ? workflow.orders.filter((item) => !terminalStatuses.has(item.status)) : workflow.orders;
             const tabRows = workflow.tab === "pending" ? sourceOrders.filter((item) => !terminalStatuses.has(item.status))
-              : workflow.tab === "processed" ? sourceOrders.filter((item) => item.status === "已完成" || item.status === "已拒绝")
+              : workflow.tab === "processed" ? sourceOrders.filter((item) => item.status === "已完成" || item.status === "已拒绝" || item.status === "已驳回")
               : workflow.tab === "mine" ? sourceOrders.filter((item) => item.initiatedByMe || item.creator === "系统管理员")
               : workflow.tab === "cc" || workflow.tab === "draft" ? []
               : sourceOrders;
             const rows = keyword ? tabRows.filter((item) => [item.id, item.name, item.creator, item.status].join(" ").toLowerCase().includes(keyword)) : tabRows;
-            const statusClass = (status) => status === "已完成" ? "is-done" : ["待审核", "待执行"].includes(status) ? "is-pending" : status === "已拒绝" ? "is-rejected" : "";
+            const statusClass = (status) => status === "已完成" ? "is-done" : ["待审核", "待执行"].includes(status) ? "is-pending" : ["已拒绝", "已驳回"].includes(status) ? "is-rejected" : "";
             const page = this.store.getFlowListPage(viewId, rows);
             return `<div class="page-surface inbound-list-page"><div class="inbound-list-head"><h1>${escapeHtml(config.title)}</h1></div><div class="inbound-tabs">${tabs.map(([id, label]) => `<button type="button" class="${workflow.tab === id ? "is-active" : ""}" data-action="set-it-asset-workflow-tab" data-view="${escapeHtml(viewId)}" data-tab="${id}">${label}</button>`).join("")}</div><div class="inbound-toolbar">${this.renderFlowListSearch(viewId, "it-workflow-search", workflow.keyword, "搜索" + config.orderLabel)}<button class="inbound-text-action" type="button" data-action="it-asset-workflow-tool" data-view="${escapeHtml(viewId)}" data-label="高级查询">高级查询</button><button class="inbound-text-action" type="button" data-action="it-asset-workflow-tool" data-view="${escapeHtml(viewId)}" data-label="快捷查询">快捷查询</button><span style="flex:1 1 auto;"></span><div class="inbound-toolbar-actions">${(this.store.isProcessFlowEnabled(viewId) || viewId === VIEW_IDS.ASSET_INVENTORY_TASK) ? `<button class="btn btn-primary" type="button" data-action="open-it-asset-workflow-form" data-view="${escapeHtml(viewId)}"${config.action === "入库" ? ASSET_CODE_INBOUND_NEW_DEMAND_ATTRS : ""}>新建</button>` : ""}<button class="btn" type="button" data-action="it-asset-workflow-tool" data-view="${escapeHtml(viewId)}" data-label="导出">导出</button></div></div><div class="inbound-order-table-wrap"><table class="inbound-order-table"><thead><tr><th style="width:48px;"><input type="checkbox" aria-label="全选" /></th><th style="width:58px;">序号</th><th style="width:220px;">${escapeHtml(config.orderLabel)}号</th><th>${escapeHtml(config.orderLabel)}名称</th><th style="width:150px;">创建人</th><th style="width:210px;">创建时间</th><th style="width:130px;">状态</th><th style="width:150px;">操作</th></tr></thead><tbody>${rows.length ? page.rows.map((order, index) => `<tr><td><input type="checkbox" aria-label="选择${escapeHtml(order.id)}" /></td><td>${page.offset + index + 1}</td><td>${escapeHtml(order.id)}</td><td title="${escapeHtml(order.name)}">${escapeHtml(order.name)}</td><td>${escapeHtml(order.creator)}</td><td>${escapeHtml(order.createdAt)}</td><td><span class="inbound-status ${statusClass(order.status)}">${escapeHtml(order.status)}</span></td><td><button class="inbound-link-btn" type="button" data-action="open-it-asset-workflow-process" data-view="${escapeHtml(viewId)}" data-id="${escapeHtml(order.id)}">查看</button>${workflow.tab === "pending" && !terminalStatuses.has(order.status) ? `<button class="inbound-link-btn" type="button" data-action="open-it-asset-workflow-process" data-view="${escapeHtml(viewId)}" data-id="${escapeHtml(order.id)}" data-process="true">处理</button>` : ""}</td></tr>`).join("") : `<tr><td colspan="8" style="height:180px;text-align:center;color:#91a3b5;">暂无${keyword ? "匹配" : ""}${escapeHtml(config.orderLabel)}</td></tr>`}</tbody></table></div>${this.renderFlowListPagination(viewId, page)}</div>`;
           }
@@ -50884,7 +51113,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             const isExecutionNode = order.status === "待执行";
             const currentNode = isExecutionNode ? "执行完成" : order.status === "已完成" ? "流程结束" : config.title + "审核";
             const assignee = isExecutionNode ? order.executor : order.approver;
-            return `<div class="page-surface inbound-process-page"><div class="inbound-form-header"><button class="inbound-form-back" type="button" data-action="back-it-asset-workflow-list" data-view="${escapeHtml(viewId)}">← ${workflow.returnContext?.cabinetContext ? "返回机柜" : workflow.returnContext?.detailPage?.activeTab === "workOrders" ? "返回关联工单" : "返回列表"}</button><h1 class="inbound-form-heading">${escapeHtml(config.title)}</h1><div class="inbound-process-actions">${workflow.readonly ? "" : `<button class="btn" type="button" data-action="save-it-asset-workflow" data-view="${escapeHtml(viewId)}">保存</button>`}</div></div><div class="inbound-form-body"><section class="inbound-form-card"><div class="inbound-form-grid"><div class="inbound-form-label">${escapeHtml(config.orderLabel)}号</div><div class="inbound-form-value"><input value="${escapeHtml(order.id)}" readonly /></div><div class="inbound-form-label">创建人</div><div class="inbound-form-value"><input value="${escapeHtml(order.creator)}" readonly /></div><div class="inbound-form-label">创建时间</div><div class="inbound-form-value"><input value="${escapeHtml(order.createdAt)}" readonly /></div><div class="inbound-form-label">审核人</div><div class="inbound-form-value"><input value="${escapeHtml(order.approver)}" readonly /></div><div class="inbound-form-label">执行人</div><div class="inbound-form-value"><input value="${escapeHtml(order.executor)}" readonly /></div><div class="inbound-form-label">状态</div><div class="inbound-form-value"><input value="${escapeHtml(order.status)}" readonly /></div><div class="inbound-form-label">${escapeHtml(config.orderLabel)}名称</div><div class="inbound-form-value is-wide"><input value="${escapeHtml(order.name)}" readonly /></div><div class="inbound-form-label">描述</div><div class="inbound-form-value is-wide"><textarea readonly>${escapeHtml(order.description || "")}</textarea></div></div></section><section class="inbound-section"><div class="inbound-section-head"><strong>${escapeHtml(config.assetSection)}</strong></div>${this.renderItAssetWorkflowAssetTable(config, order.assets, false)}</section><section class="inbound-worklog"><div class="inbound-worklog-title">工作日志</div><label style="display:block;color:#445d75;font-size:12px;margin-bottom:6px;">处理意见</label><textarea placeholder="请输入意见...">${escapeHtml(order.processOpinion || order.executionResult || "")}</textarea><div class="inbound-worklog-foot"><button class="inbound-link-btn" type="button" data-action="it-asset-workflow-tool" data-view="${escapeHtml(viewId)}" data-label="选择文件">⌁ 选择文件</button><span>最多可上传5个，单个限制10M以内</span></div><div class="inbound-flow-panel"><div class="inbound-flow-step is-current"><span class="inbound-flow-dot"></span><span>当前节点：${escapeHtml(currentNode)}</span></div><div class="inbound-flow-step"><span class="inbound-flow-dot"></span><span>${order.status === "已完成" ? `完成时间：${escapeHtml(order.executedAt || "-")}` : `待办人：${escapeHtml(assignee)}`}</span></div><button class="btn btn-light" type="button" data-action="it-asset-workflow-tool" data-view="${escapeHtml(viewId)}" data-label="查看流程" style="margin-left:auto;">查看流程</button></div></section></div></div>`;
+            return `<div class="page-surface inbound-process-page"><div class="inbound-form-header"><button class="inbound-form-back" type="button" data-action="back-it-asset-workflow-list" data-view="${escapeHtml(viewId)}">← ${workflow.returnContext?.alarmOrigin || (workflow.returnContext?.cabinetContext ? "返回机柜" : workflow.returnContext?.detailPage?.activeTab === "workOrders" ? "返回关联工单" : "返回列表")}</button><h1 class="inbound-form-heading">${escapeHtml(config.title)}</h1><div class="inbound-process-actions">${workflow.readonly ? "" : `<button class="btn" type="button" data-action="save-it-asset-workflow" data-view="${escapeHtml(viewId)}">保存</button>`}</div></div><div class="inbound-form-body"><section class="inbound-form-card"><div class="inbound-form-grid"><div class="inbound-form-label">${escapeHtml(config.orderLabel)}号</div><div class="inbound-form-value"><input value="${escapeHtml(order.id)}" readonly /></div><div class="inbound-form-label">创建人</div><div class="inbound-form-value"><input value="${escapeHtml(order.creator)}" readonly /></div><div class="inbound-form-label">创建时间</div><div class="inbound-form-value"><input value="${escapeHtml(order.createdAt)}" readonly /></div><div class="inbound-form-label">审核人</div><div class="inbound-form-value"><input value="${escapeHtml(order.approver)}" readonly /></div><div class="inbound-form-label">执行人</div><div class="inbound-form-value"><input value="${escapeHtml(order.executor)}" readonly /></div><div class="inbound-form-label">状态</div><div class="inbound-form-value"><input value="${escapeHtml(order.status)}" readonly /></div><div class="inbound-form-label">${escapeHtml(config.orderLabel)}名称</div><div class="inbound-form-value is-wide"><input value="${escapeHtml(order.name)}" readonly /></div><div class="inbound-form-label">描述</div><div class="inbound-form-value is-wide"><textarea readonly>${escapeHtml(order.description || "")}</textarea></div></div></section><section class="inbound-section"><div class="inbound-section-head"><strong>${escapeHtml(config.assetSection)}</strong></div>${this.renderItAssetWorkflowAssetTable(config, order.assets, false)}</section><section class="inbound-worklog"><div class="inbound-worklog-title">工作日志</div><label style="display:block;color:#445d75;font-size:12px;margin-bottom:6px;">处理意见</label><textarea placeholder="请输入意见...">${escapeHtml(order.processOpinion || order.executionResult || "")}</textarea><div class="inbound-worklog-foot"><button class="inbound-link-btn" type="button" data-action="it-asset-workflow-tool" data-view="${escapeHtml(viewId)}" data-label="选择文件">⌁ 选择文件</button><span>最多可上传5个，单个限制10M以内</span></div><div class="inbound-flow-panel"><div class="inbound-flow-step is-current"><span class="inbound-flow-dot"></span><span>当前节点：${escapeHtml(currentNode)}</span></div><div class="inbound-flow-step"><span class="inbound-flow-dot"></span><span>${order.status === "已完成" ? `完成时间：${escapeHtml(order.executedAt || "-")}` : `待办人：${escapeHtml(assignee)}`}</span></div><button class="btn btn-light" type="button" data-action="it-asset-workflow-tool" data-view="${escapeHtml(viewId)}" data-label="查看流程" style="margin-left:auto;">查看流程</button></div></section></div></div>`;
           }
 
           renderConsumableLedger() {
@@ -51949,20 +52178,13 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             const physicalAlerts = hasLampStates ? this.store.getCabinetIotAlarms(detail.row.id).filter(alarm =>
               alarm.status !== "资产丢失" && !cabinet.mountedRows.some(device =>
                 device.assetId === alarm.asset?.id && device.startUNumber === alarm.placement.unit)) : [];
-            const formatActualU = (placement) => {
-              if (!placement) return "—";
-              const range = placement.height > 1
-                ? placement.unit + "U-" + (placement.unit + placement.height - 1) + "U" : placement.unit + "U";
-              if (placement.cabinetId === detail.row.id) return range;
-              const actualCabinet = this.store.getRowById(VIEW_IDS.CABINET, placement.cabinetId);
-              const label = actualCabinet && this.store.getCabinetPlacementPath(actualCabinet, true).split(" > ").slice(-2).join(" ");
-              return [label, range].filter(Boolean).join(" · ");
-            };
+            const formatActualU = placement => this.formatAlarmU(placement, detail.row.id);
             const readingRow = ({ asset, tag, status, placement }) => {
               const expected = asset?.assetStatus === "在用"
                 ? this.store.resolveAssetIotPlacement(asset.assetLocation, asset.startU, asset.uHeight) : null;
               return {
                 assetId: asset?.id || "",
+                assetStatus: asset?.assetStatus,
                 assetCode: asset?.assetCode || "—",
                 name: asset?.name || "-",
                 serialNumber: asset?.serialNumber || asset?.serialCode || "—",
@@ -52100,7 +52322,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             const optionButton = (option, value, label, active, cls = "", disabled = false) =>
               `<button type="button" class="${cls}" data-action="${option === "alarm" ? "toggle-cabinet-alarm-filter" : "cabinet-content"}"
                 data-option="${option}" data-value="${escapeHtml(value)}" ${option === "expand" ? "aria-expanded" : "aria-pressed"}="${Boolean(active)}"${disabled ? " disabled" : ""}>${label}</button>`;
-            const svg = (d) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+            const { svg, category, compactU, missingLedgerText } = cabinetDisplay;
             const caret = svg("M9 5l7 7-7 7");
             const renderAlarmFilters = () => group === "alarms" ? `
               <div class="cabinet-filter-tabs" role="group" aria-label="告警筛选"${renderAssetIotDemandAttrs("cabinetAlarmFilters")}>
@@ -52145,58 +52367,9 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
               return optionButton(alarm ? "alarm" : "group", alarm ? "全部告警" : key, content, group === key,
                 "cabinet-stat-choice is-" + key, alarm && !hasAlarmData);
             };
-            const category = row => String(row.assetCategory || "—").split(/[>＞]/).at(-1).trim() || "—";
-            const compactU = value => String(value || "—").replace(/^(\d+)U-\1U$/, "$1U").replace(/U-(\d+)U/, "U–$1U");
-            const adviceSteps = {
-              "非法在架": ["核对现场设备、EIC 编码和上架授权。", "已获授权，补齐台账和上架记录。未获授权，安排移除设备。", "重新采集，确认告警已消除。"],
-              "位置错误": ["核对设备序列号和标签，确认应在的机柜和 U 位。", "已批准迁移，更新台账位置。否则将设备移回原位。", "重新采集，确认现场位置与台账一致。"],
-              "资产丢失": ["到台账标记的 U 位查看设备是否在架。", "设备在架，检查标签和资产条。设备不在，核查移出记录。", "核实设备去向，更新记录并确认告警已消除。"]
-            };
-            // 仅生成当前行的弹窗模板，打开后独立于列表滚动区和固定操作列。
-            const adviceButton = row => {
-              if (!isAlarm(row)) return "";
-              const status = assetIotAlarmDisplayName(row.monitoringStatus);
-              const fields = [["资产名称", row.name], ["资产编号", row.assetCode], ["EIC 编码", row.tagNumber],
-                ["序列号", row.serialNumber], ["资产分类", category(row)], ["U 高", row.uHeightNumber + "U"]];
-              const position = (range, fallback) => {
-                const text = compactU(range);
-                if (/^[-—]$/.test(text)) return fallback;
-                return text.includes("·") ? text : rackName + " · " + text;
-              };
-              return `<button type="button" class="cabinet-op-link" data-action="open-cabinet-advice" aria-haspopup="dialog">处置建议</button>
-                <template>
-                  <dialog class="cabinet-alarm-dialog" aria-label="告警详情">
-                    <div class="cabinet-alarm-heading"><strong>告警详情</strong>
-                      <button type="button" aria-label="关闭告警详情" data-alarm-close>${svg("M6 6l12 12M18 6 6 18")}</button>
-                    </div>
-                    <div class="cabinet-alarm-body">
-                      <div class="cabinet-alarm-name"><strong>${escapeHtml(row.name === "-" ? row.tagNumber : row.name)}</strong>
-                        ${this.renderItIotStatusTag(row.monitoringStatus)}</div>
-                      <div class="cabinet-alarm-positions">
-                        <div><span>${svg("M5 3h14v18H5zM9 8h6m-6 4h6m-6 4h3")}台账位置</span>
-                          <strong title="${escapeHtml(row.ledgerPosition || "")}">${escapeHtml(position(row.uRange, "无上架记录"))}</strong></div>
-                        ${svg("M3 12h18m-7-7 7 7-7 7")}
-                        <div><span>${svg("M12 14v7m-3 0h6M12 8a2 2 0 1 0 .01 4A2 2 0 1 0 12 8M7 5a7 7 0 0 0 0 10M17 5a7 7 0 0 1 0 10M4 2a11 11 0 0 0 0 16M20 2a11 11 0 0 1 0 16")}现场位置</span>
-                          <strong title="${escapeHtml(row.actualPosition || "")}">${escapeHtml(position(row.actualURange, "未检测到标签"))}</strong></div>
-                      </div>
-                      <dl>${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHtml(String(value || "—"))}</dd></div>`).join("")}</dl>
-                      <section><strong>处置建议</strong>
-                        <ol>${adviceSteps[status].map(step => `<li>${step}</li>`).join("")}</ol>
-                      </section>
-                    </div>
-                    <div class="cabinet-alarm-footer">
-                      <button class="btn" type="button" data-alarm-close>关闭</button>
-                      <button class="btn btn-primary" type="button" data-alarm-locate data-code="${escapeHtml(row.assetCode)}"
-                        data-start-unit="${row.startUNumber}" data-reading="${escapeHtml(row.fromReading ? row.tagNumber : "")}">
-                        ${svg("M12 2v4m0 12v4M2 12h4m12 0h4M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0")}
-                        ${hasLampStates ? "灯带定位" : "机柜图定位"}</button>
-                    </div>
-                  </dialog>
-                </template>`;
-            };
             const renderActions = (row) => {
               if (row.occupancyStatus === "预占中") return `<button type="button" class="cabinet-op-link" data-action="open-work-order" data-no="${escapeHtml(row.sourceOrder)}">查看流程单</button>`;
-              const advice = adviceButton(row);
+              const advice = this.renderAssetIotAlarmAdvice(row, { rackName, hasLampStates });
               if (row.fromReading) return advice;
               const target = this.store.getRowById(VIEW_IDS.IT_FACILITY, row.assetId)
                 ? `data-action="open-it-asset-from-cabinet-detail" data-id="${escapeHtml(row.assetId)}"`
@@ -52227,7 +52400,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
               return `<tr class="cabinet-expanded" ${rowLink(row)} data-cabinet-row-start="${row.startUNumber}" data-cabinet-row-height="${row.uHeightNumber}">
                 <td colspan="${relatedColumns.length}">
                   <div class="cabinet-alarm-comparison">
-                    ${side("台账记录", hasLedger ? position(row.uRange) : "无上架记录",
+                    ${side("台账记录", hasLedger ? position(row.uRange) : missingLedgerText(row),
                       row.assetId ? name + " · " + row.assetCode : "标签未绑定资产")}
                     ${side("现场采集", hasReading ? position(row.actualURange) : "未检测到标签",
                       (hasReading ? name : "应检测标签") + " · " + row.tagNumber)}
@@ -52988,13 +53161,13 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             const iotKind = cabinetIot ? "strip" : this.isItIotLedgerView(viewId) ? "tag" : "";
             const scopeRows = isCabinet ? this.store.getCabinetLedgerScopeRows() : this.store.getFilteredRows(viewId);
             const cabinetStatsRows = cabinetIot ? this.store.getCabinetLedgerScopeRows(true) : [];
-            const allCabinetAlarmGroups = cabinetIot ? this.store.getCabinetLedgerAlarmGroups(cabinetStatsRows) : null;
+            const allCabinetDeviceGroups = cabinetIot ? this.store.getCabinetLedgerDeviceGroups(cabinetStatsRows) : null;
             const scopeIds = cabinetIot ? new Set(scopeRows.map(row => row.id)) : null;
-            const cabinetAlarmGroups = cabinetIot ? Object.fromEntries(Object.entries(allCabinetAlarmGroups)
+            const cabinetDeviceGroups = cabinetIot ? Object.fromEntries(Object.entries(allCabinetDeviceGroups)
               .map(([status, group]) => [status, group.filter(row => scopeIds.has(row.id))])) : null;
-            const cabinetAlarmFilter = cabinetIot ? this.store.getCabinetLedgerAlarmFilter() : "";
-            const cabinetBindingStatsScope = cabinetAlarmFilter ? allCabinetAlarmGroups[cabinetAlarmFilter] : cabinetStatsRows;
-            const baseFilteredRows = cabinetAlarmFilter ? cabinetAlarmGroups[cabinetAlarmFilter] : scopeRows;
+            const cabinetDeviceFilter = cabinetIot ? this.store.getCabinetLedgerDeviceFilter() : "";
+            const cabinetBindingStatsScope = cabinetDeviceFilter ? allCabinetDeviceGroups[cabinetDeviceFilter] : cabinetStatsRows;
+            const baseFilteredRows = cabinetDeviceFilter ? cabinetDeviceGroups[cabinetDeviceFilter] : scopeRows;
             const filteredRows = !isCabinet && viewMode === "space"
               ? this.store.filterRowsByActiveSpaceNode(viewId, baseFilteredRows)
               : baseFilteredRows;
@@ -53038,12 +53211,12 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
                     ${iotKind ? this.renderAssetIotToolbar(iotKind, selectedIds) : meta.actions.map((action) => this.renderHeaderAction(action, viewId)).join("")}
                     ${renderHeaderTools ? this.renderToolbarTools() : ""}
                   </div>
-                  ${iotKind ? `<div class="iot-selection-slot">${this.renderBatchSelectionToolbar(viewId, state, selectedIds, iotKind)}</div>` : ""}
+                  ${iotKind === "tag" ? `<div class="iot-selection-slot">${this.renderBatchSelectionToolbar(viewId, state, selectedIds, iotKind)}</div>` : ""}
                 </div>
                 <div class="ledger-list-body ${viewMode === "space" ? "is-space-view" : ""}"${viewMode === "space" ? ` style="--space-tree-width:${this.store.getSpaceTreeWidth()}px"` : ""}>
                   ${viewMode === "space" ? this.renderSpaceViewTree(viewId) : ""}
                   ${renderCabinetSpaceView
-                    ? this.renderCabinetSpaceView(rows, filteredRows, pageMeta, cabinetAlarmGroups, cabinetBindingStatsScope)
+                    ? this.renderCabinetSpaceView(rows, filteredRows, pageMeta, cabinetDeviceGroups, cabinetBindingStatsScope)
                     : `
                       <div class="table-panel">
                         ${renderTableTools ? `<div class="table-panel-head">${this.renderToolbarTools()}</div>` : ""}
@@ -53128,10 +53301,10 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             `;
           }
 
-          renderCabinetSpaceView(rows, filteredRows, pageMeta, alarmGroups = null, bindingStatsRows = filteredRows) {
+          renderCabinetSpaceView(rows, filteredRows, pageMeta, deviceGroups = null, bindingStatsRows = filteredRows) {
             const meta = LIST_PAGE_META[VIEW_IDS.CABINET];
             const isIotView = this.store.isCabinetIotLedgerMode();
-            const alarmFilter = this.store.getCabinetLedgerAlarmFilter();
+            const deviceFilter = this.store.getCabinetLedgerDeviceFilter();
             const displayMode = isIotView ? "list" : this.store.getCabinetSpaceDisplayMode();
             const metricMode = this.store.getCabinetSpaceMetricMode();
             const powerStatusFilter = this.store.getCabinetPowerStatusFilter();
@@ -53156,8 +53329,8 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             const selectedIds = this.store.getSelectedRowIds(VIEW_IDS.CABINET);
             const allCardsSelected = cardRows.length > 0 && cardRows.every((row) => selectedIds.includes(row.id));
             return `
-              <div class="cabinet-space-panel" data-demand-version="v1.3" data-demand-req-id="V3R5-4419" data-demand-title="机柜空间视图展示" data-demand-text="需求来源：V3R5-4419。||交互目的：在空间树限定的范围内，通过卡片或列表两种方式查看机柜资源。||默认规则：IT设备、场地设施、机柜和备件台账直接进入空间视图；机柜资产视图默认展示卡片，物联视图使用列表。||展示规则：空间视图始终保留左侧空间树，资产视图统计机柜数、设备数和利用率，物联视图统计机柜资产条绑定及通信情况；卡片展示突出U位占用和容量，列表展示复用标准台账字段、勾选和操作能力。||滚动规则：顶部统计卡片和卡片/列表切换区域固定在可视区域顶部，底部分页器固定在可视区域底部；鼠标滚动仅作用于中间机柜卡片或列表结果区域。||U位颜色规则：蓝色表示已占用U位比例，灰色表示空闲U位；缩略图将整柜等分为10个示意格，每格代表10%的容量区间，蓝色格数按已用U除以总U换算并四舍五入，从底部向上填充，已用U大于0时至少显示1格。蓝色格数不代表设备数量，也不代表精确物理U位；精确值以卡片的已用U/总U和百分比为准，具体位置进入机柜详情查看。||切换规则：机柜资产视图提供卡片和列表切换，切换后保留当前空间节点、查询条件、分页与已选数据；进入详情再返回时恢复离开前的展示方式。||数据范围：统计卡片、机柜卡片和空间列表均按当前空间节点及查询条件计算。||异常判断：当前空间无机柜时展示空态；机柜U高、设备数或位置缺失时用“-”兜底，不影响查看入口。">
-                ${isIotView ? this.renderCabinetIotBindingStats(bindingStatsRows, alarmGroups, alarmFilter) : `
+              <div class="cabinet-space-panel" data-demand-version="v1.3" data-demand-req-id="V3R5-4419" data-demand-title="机柜空间视图展示" data-demand-text="需求来源：V3R5-4419。||交互目的：在空间树限定的范围内，通过卡片或列表两种方式查看机柜资源。||默认规则：IT设备、场地设施、机柜和备件台账直接进入空间视图；机柜资产视图默认展示卡片，物联视图使用列表。||展示规则：空间视图始终保留左侧空间树，资产视图统计机柜数、设备数和利用率，物联视图统计机柜资产条绑定、通信情况、存在未绑定标签设备的机柜数和物联告警；卡片展示突出U位占用和容量，列表展示复用标准台账字段、勾选和操作能力。||滚动规则：顶部统计卡片和卡片/列表切换区域固定在可视区域顶部，底部分页器固定在可视区域底部；鼠标滚动仅作用于中间机柜卡片或列表结果区域。||U位颜色规则：蓝色表示已占用U位比例，灰色表示空闲U位；缩略图将整柜等分为10个示意格，每格代表10%的容量区间，蓝色格数按已用U除以总U换算并四舍五入，从底部向上填充，已用U大于0时至少显示1格。蓝色格数不代表设备数量，也不代表精确物理U位；精确值以卡片的已用U/总U和百分比为准，具体位置进入机柜详情查看。||切换规则：机柜资产视图提供卡片和列表切换，切换后保留当前空间节点、查询条件、分页与已选数据；进入详情再返回时恢复离开前的展示方式。||数据范围：统计卡片、机柜卡片和空间列表均按当前空间节点及查询条件计算。||异常判断：当前空间无机柜时展示空态；机柜U高、设备数或位置缺失时用“-”兜底，不影响查看入口。">
+                ${isIotView ? this.renderCabinetIotBindingStats(bindingStatsRows, deviceGroups, deviceFilter) : `
                 <div class="cabinet-space-stats ${metricMode === "status" ? "is-status-mode" : ""}" data-demand-version="v1.5" data-demand-req-id="V3R5-6171" data-demand-title="机柜功率与上下电汇总统计" data-demand-text="需求来源：V3R5-6171。||交互目的：随当前指标模式展示机柜U位、功率或上下电状态的汇总结果。||功率规则：实时总功率取监控采集值，额定功率取人工维护值，功率使用率=实时总功率÷额定功率×100%。||状态规则：按当前选定的数据来源统计上电、下电、待机、未知四种状态。||数据范围：汇总结果随空间节点、查询条件和状态筛选同步更新。||异常判断：实时功率或额定功率缺失时显示缺失提示；状态缺失计入未知。">
                   ${metricMode === "u" ? `
                   <section class="cabinet-space-stat">
@@ -53230,7 +53403,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
                         <input type="checkbox" data-action="toggle-list-page-selection" data-view="${escapeHtml(VIEW_IDS.CABINET)}" ${allCardsSelected ? "checked" : ""} />
                         <span>全选当前页${selectedIds.length ? `（已选 ${selectedIds.length} 条）` : ""}</span>
                       </label>
-                    ` : `<span class="cabinet-space-selection">${alarmFilter ? "当前筛选：" + (alarmFilter === "全部告警" ? "物联告警" : assetIotAlarmDisplayName(alarmFilter)) + " · " : ""}当前空间共 ${pageMeta.total} 个机柜${selectedIds.length ? `，已选 ${selectedIds.length} 条` : ""}</span>`}
+                    ` : `<span class="cabinet-space-selection">${deviceFilter ? "当前筛选：" + (deviceFilter === "全部告警" ? "物联告警" : assetIotAlarmDisplayName(deviceFilter)) + " · " : ""}当前空间共 ${pageMeta.total} 个机柜${selectedIds.length ? `，已选 ${selectedIds.length} 条` : ""}</span>`}
                     ${displayMode === "card" ? `<div class="cabinet-space-metric-switch" role="group" aria-label="机柜卡片指标" data-demand-version="v1.3,v1.5" data-demand-req-id="V3R5-4419,V3R5-6171" data-demand-title-v13="机柜U位卡片指标" data-demand-text-v13="需求来源：V3R5-4419。||交互目的：在空间视图卡片中查看机柜U位占用和剩余容量。||默认规则：机柜空间视图默认使用卡片展示，并以U位作为默认指标。||展示规则：机柜图按已用U位比例从底部填充，精确容量以已用U/总U和U位使用率为准。" data-demand-title-v15="机柜功率与上下电指标切换" data-demand-text-v15="需求来源：V3R5-6171。||交互目的：在同一机柜卡片中切换查看U位、功率和上下电状态。||默认规则：首次进入默认展示U位模式。||点击后行为：功率模式展示功率使用情况，上下电状态模式展示当前状态及更新时间。||状态保留：切换指标时保留空间节点、查询条件、分页、已选机柜及当前滚动位置。||异常判断：指标数据缺失时显示“-”，不影响查看机柜详情。">
                       ${[["u", "U位"], ["power", "功率"], ["status", "上下电状态"]].map(([value, label]) => `<button class="cabinet-space-metric-btn ${metricMode === value ? "is-active" : ""}" type="button" data-action="set-cabinet-space-metric-mode" data-mode="${value}" aria-pressed="${metricMode === value ? "true" : "false"}">${label}</button>`).join("")}
                     </div>` : ""}
@@ -53290,7 +53463,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             `;
           }
 
-          renderCabinetIotBindingStats(rows, alarmGroups = null, selectedAlarm = "") {
+          renderCabinetIotBindingStats(rows, deviceGroups = null, selectedDeviceFilter = "") {
             let bound = 0;
             let normal = 0;
             let abnormal = 0;
@@ -53306,7 +53479,8 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             }
             const boundRate = rows.length ? Math.round(bound / rows.length * 100) : 0;
             const filter = this.store.getActiveLedgerIotFilters(VIEW_IDS.CABINET) || {};
-            const active = filter.iotMonitoringStatus || filter.iotBindingStatus || "全部";
+            const untaggedActive = selectedDeviceFilter === CABINET_UNTAGGED_FILTER;
+            const active = filter.iotMonitoringStatus || filter.iotBindingStatus || (untaggedActive ? "" : "全部");
             const communicationOptions = { 采集正常: normal };
             if (pending || active === "待接入") communicationOptions.待接入 = pending;
             const cards = [
@@ -53326,14 +53500,23 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
                 </button>
                 ${card.options ? `<div class="it-iot-stat-alarm-options">${Object.entries(card.options).map(([status, count]) => `<button class="it-iot-stat-alarm-option${active === status ? " is-active" : ""}" type="button" data-action="toggle-cabinet-iot-stat-filter" data-value="${status}" aria-pressed="${active === status}">${status} ${count} 台</button>`).join("")}</div>` : ""}
               </section>`).join("")}
-              ${alarmGroups ? this.renderCabinetLedgerAlarmStats(alarmGroups, selectedAlarm) : ""}
+              ${deviceGroups ? `<section class="cabinet-space-stat${untaggedActive ? " is-active" : ""}"${renderAssetIotDemandAttrs("cabinetUntagged")}>
+                <button class="it-iot-stat-main" type="button" data-action="toggle-cabinet-ledger-device-filter"
+                  data-value="${CABINET_UNTAGGED_FILTER}" aria-pressed="${untaggedActive}">
+                  <div class="cabinet-space-stat-title">未绑定标签的机柜数</div>
+                  <div class="cabinet-space-stat-value">${deviceGroups[CABINET_UNTAGGED_FILTER].length}</div>
+                  <div class="cabinet-space-stat-sub">至少 1 台上架设备未绑定</div>
+                  <span class="cabinet-space-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5a2 2 0 0 1 2-2h7l9 9-9 9-9-9Z"/><circle cx="8" cy="8" r="1.5"/></svg></span>
+                </button>
+              </section>` : ""}
+              ${deviceGroups ? this.renderCabinetLedgerAlarmStats(deviceGroups, untaggedActive ? "" : selectedDeviceFilter) : ""}
             </div>`;
           }
 
           renderCabinetLedgerAlarmStats(groups, selectedAlarm) {
             const total = groups.全部告警.length;
             return `<section class="cabinet-space-stat${total ? " is-alarm" : ""}${selectedAlarm ? " is-active" : ""}"${renderAssetIotDemandAttrs("cabinetAlarms")}>
-              <button class="it-iot-stat-main is-alarm-main" type="button" data-action="toggle-cabinet-ledger-alarm-filter"
+              <button class="it-iot-stat-main is-alarm-main" type="button" data-action="toggle-cabinet-ledger-device-filter"
                 data-value="全部告警" aria-pressed="${selectedAlarm === "全部告警"}">
                 <div class="cabinet-space-stat-title">物联告警</div>
                 <div class="cabinet-space-stat-value">${total}</div>
@@ -53341,7 +53524,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
               </button>
               <div class="it-iot-stat-alarm-options">
                 ${Object.keys(ASSET_IOT_ALARM_DISPLAY_NAMES).map(status => `<button class="it-iot-stat-alarm-option${selectedAlarm === status ? " is-active" : ""}" type="button"
-                  data-action="toggle-cabinet-ledger-alarm-filter" data-value="${escapeHtml(status)}" aria-pressed="${selectedAlarm === status}">${assetIotAlarmDisplayName(status)} ${groups[status].length}</button>`).join("")}
+                  data-action="toggle-cabinet-ledger-device-filter" data-value="${escapeHtml(status)}" aria-pressed="${selectedAlarm === status}">${assetIotAlarmDisplayName(status)} ${groups[status].length}</button>`).join("")}
               </div>
             </section>`;
           }
@@ -53604,7 +53787,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             }
             if (iotKind) {
               return `
-                <div class="ledger-batch-selection-toolbar is-iot-selection" aria-label="${iotKind === "strip" ? "已选机柜" : "已选设备"}"${this.getCrossPageSelectionDemandAttrs("toolbar")}>
+                <div class="ledger-batch-selection-toolbar is-iot-selection" aria-label="已选设备"${this.getCrossPageSelectionDemandAttrs("toolbar")}>
                   <span class="batch-selection-count">已选 ${selectedIds.length} 条</span>
                   <button class="action-link" type="button" data-action="clear-list-selection" data-view="${escapeHtml(viewId)}">清空选择</button>
                 </div>
@@ -54065,8 +54248,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             const showTagAction = isIotView && this.store.state.ui.assetIotEnabled && this.store.isAssetIotConnected();
             const tagButton = showTagAction ? this.renderItIotBindingAction(row, true) : "";
             const tag = isIotView ? this.store.getAssetIotTag(row.id) : null;
-            const advice = isIotView ? this.renderAssetIotAlarmAdvice(this.store.getItIotAlarmStatus(tag), tag?.label,
-              row.assetLocation, tag?.monitorPosition, false, "itAssetAlarmAdvice-" + row.id) : "";
+            const advice = isIotView ? this.renderItLedgerAlarmAdvice(row, tag) : "";
             const stripButton = options.inTable && isCabinetIotView && this.store.canManageCabinetStrip()
               ? this.renderCabinetIotBindingAction(row, this.store.getAssetIotStrip(row.id))
               : "";
@@ -55102,30 +55284,104 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
             `;
           }
 
-          renderAssetDetectionRuleHelp(label, id, lines, triggerLabel = "") {
+          renderAssetDetectionRuleHelp(label, id, lines) {
             return `
               <span class="asset-detection-alarm-help">
-                ${triggerLabel ? `<button class="action-link" type="button" data-action="open-asset-iot-alarm-advice" aria-label="${escapeHtml(label)}" aria-describedby="${escapeHtml(id)}">${escapeHtml(triggerLabel)}</button>`
-                  : `<button class="operation-log-info" type="button" aria-label="${escapeHtml(label)}说明" aria-describedby="${escapeHtml(id)}"><span aria-hidden="true">ⓘ</span></button>`}
+                <button class="operation-log-info" type="button" aria-label="${escapeHtml(label)}说明" aria-describedby="${escapeHtml(id)}"><span aria-hidden="true">ⓘ</span></button>
                 <span class="asset-detection-alarm-tooltip" id="${escapeHtml(id)}" role="tooltip" popover="manual">
                   <strong>${escapeHtml(label)}</strong>
-                  ${lines.map(([name, description]) => `<span class="asset-detection-alarm-tooltip-line"><b>${escapeHtml(name)}</b>${Array.isArray(description)
-                    ? `<span class="asset-detection-alarm-steps" role="list">${description.map((step, index) => `<span class="asset-detection-alarm-step" role="listitem"><span>${index + 1}.</span><span>${escapeHtml(step)}</span></span>`).join("")}</span>`
-                    : `　${escapeHtml(description)}`}</span>`).join("")}
+                  ${lines.map(([name, description]) => `<span class="asset-detection-alarm-tooltip-line"><b>${escapeHtml(name)}</b>　${escapeHtml(description)}</span>`).join("")}
                 </span>
               </span>
             `;
           }
 
-          renderAssetIotAlarmAdvice(status, tagNumber, ledgerPosition, actualPosition, unregistered, id, unitOnly = false) {
-            if (!Object.hasOwn(ASSET_IOT_ALARM_ADVICE, status)) return "";
-            const advice = status === "资产非法在架" && unregistered
-              ? ["找到标签对应的现场设备。", "合法设备，无台账先补录，再绑定标签并上架。", "未经授权，安排移除设备或标签。"]
-              : ASSET_IOT_ALARM_ADVICE[status];
-            return this.renderAssetDetectionRuleHelp(assetIotAlarmDisplayName(status) + "处置建议", id, [
-              ["EIC编码", tagNumber || "—"], [unitOnly ? "台账U位" : "台账位置", ledgerPosition || "—"],
-              [unitOnly ? "实际U位" : "实际位置", actualPosition || "—"], ["处置步骤", [...advice, "处理后确认告警恢复。"]]
-            ], "处置建议");
+          formatAlarmU(placement, localCabinetId = "") {
+            if (!placement) return "—";
+            const range = placement.height > 1
+              ? placement.unit + "U-" + (placement.unit + placement.height - 1) + "U" : placement.unit + "U";
+            if (placement.cabinetId === localCabinetId) return range;
+            const actualCabinet = this.store.getRowById(VIEW_IDS.CABINET, placement.cabinetId);
+            const label = actualCabinet && this.store.getCabinetPlacementPath(actualCabinet, true).split(" > ").slice(-2).join(" ");
+            return [label, range].filter(Boolean).join(" · ");
+          }
+
+          renderItLedgerAlarmAdvice(asset, tag) {
+            const monitoringStatus = this.store.getItIotAlarmStatus(tag);
+            if (!Object.hasOwn(ASSET_IOT_ALARM_ADVICE, monitoringStatus)) return "";
+            // 有读数时定位现场机柜，丢失时定位台账机柜。按 ID 区分不同机房的同名机柜。
+            const placement = tag.alarmPosition;
+            if (!placement) return "";
+            const cabinet = this.store.getRowById(VIEW_IDS.CABINET, placement.cabinetId);
+            if (!cabinet) return "";
+            return this.renderAssetIotAlarmAdvice({
+              assetId: asset.id, assetStatus: asset.assetStatus, assetCode: asset.assetCode, name: asset.name,
+              assetCategory: asset.assetCategory, serialNumber: asset.serialNumber || asset.serialCode,
+              tagNumber: tag.label, monitoringStatus, uHeightNumber: Number(asset.uHeight) || placement.height || 1,
+              ledgerPosition: asset.assetLocation, uRange: this.formatAlarmU(tag.expectedPosition),
+              actualPosition: tag.monitorPosition, actualURange: this.formatAlarmU(tag.observedPosition),
+              startUNumber: placement.unit, fromReading: Boolean(tag.observedPosition)
+            }, { cabinetId: cabinet.id, rackName: cabinet.name, hasLampStates: this.store.isIotPlacementOnline(placement) });
+          }
+
+          // 台账和机柜共用告警详情，操作入口随对应 IT 活动的流程配置变化。
+          renderAssetIotAlarmAdvice(row, { rackName, hasLampStates, cabinetId = "" }) {
+            const advice = ASSET_IOT_ALARM_ADVICE[row.monitoringStatus];
+            if (!advice) return "";
+            const { action, viewId, enabled } = this.store.getAlarmRoute(row.monitoringStatus);
+            const tag = row.assetId && this.store.getAssetIotTag(row.assetId);
+            const pending = this.store.pendingAlarmAction(viewId, row.tagNumber, row.assetId);
+            const canChange = action === "变动" && tag?.expectedPosition && tag.observedPosition;
+            const canAct = canChange || action === "上架" || (action === "下架" && tag?.expectedPosition);
+            const instruction = enabled ? "提交" + action + "申请。" : "直接提交" + action + "。";
+            const steps = canAct ? [...advice] : advice;
+            if (canChange) steps[1] = "若设备应留在现场，" + instruction + "否则移回原位。";
+            if (action === "上架") steps[1] = "已获授权，" + instruction + "未获授权，安排移除设备。";
+            if (action === "下架" && canAct) steps[2] = "确认设备已移回库房后，" + instruction;
+            if (pending) steps[1] = action + "申请" + pending.status + "，可查看申请进度。";
+            const actionIcon = action === "变动" ? "M3 8h17l-4-4m5 12H4l4 4" : action === "上架"
+              ? "M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5" : "M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4";
+            const { svg, category, compactU, missingLedgerText } = cabinetDisplay;
+            const fields = [["资产名称", row.name], ["资产编号", row.assetCode], ["EIC 编码", row.tagNumber],
+              ["序列号", row.serialNumber], ["资产分类", category(row)], ["U 高", row.uHeightNumber + "U"]];
+            const position = (range, fallback) => {
+              const text = compactU(range);
+              if (/^[-—]$/.test(text)) return fallback;
+              return text.includes("·") ? text : rackName + " · " + text;
+            };
+            return `<button type="button" class="${cabinetId ? "action-link" : "cabinet-op-link"}" data-action="open-cabinet-advice" aria-haspopup="dialog">处置建议</button>
+              <template>
+                <dialog class="cabinet-alarm-dialog" aria-label="告警详情">
+                  <div class="cabinet-alarm-heading"><strong>告警详情</strong>
+                    <button type="button" aria-label="关闭告警详情" data-alarm-close>${svg("M6 6l12 12M18 6 6 18")}</button>
+                  </div>
+                  <div class="cabinet-alarm-body">
+                    <div class="cabinet-alarm-name"><strong>${escapeHtml(row.name === "-" ? row.tagNumber : row.name)}</strong>
+                      ${this.renderItIotStatusTag(row.monitoringStatus)}</div>
+                    <div class="cabinet-alarm-positions">
+                      <div><span>${svg("M5 3h14v18H5zM9 8h6m-6 4h6m-6 4h3")}台账位置</span>
+                        <strong title="${escapeHtml(row.ledgerPosition || "")}">${escapeHtml(canChange ? compactU(this.formatAlarmU(tag.expectedPosition)) : position(row.uRange, missingLedgerText(row)))}</strong></div>
+                      ${svg("M3 12h18m-7-7 7 7-7 7")}
+                      <div><span>${svg("M12 14v7m-3 0h6M12 8a2 2 0 1 0 .01 4A2 2 0 1 0 12 8M7 5a7 7 0 0 0 0 10M17 5a7 7 0 0 1 0 10M4 2a11 11 0 0 0 0 16M20 2a11 11 0 0 1 0 16")}现场位置</span>
+                        <strong title="${escapeHtml(row.actualPosition || "")}">${escapeHtml(canChange ? compactU(this.formatAlarmU(tag.observedPosition)) : position(row.actualURange, "未检测到标签"))}</strong></div>
+                    </div>
+                    <dl>${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHtml(String(value || "—"))}</dd></div>`).join("")}</dl>
+                    <section><strong>处置建议</strong>
+                      <ol>${steps.map(step => `<li>${step}</li>`).join("")}</ol>
+                    </section>
+                  </div>
+                  <div class="cabinet-alarm-footer">
+                    ${canAct ? `<button class="btn btn-light" type="button" data-alarm-change="${escapeHtml(row.assetId || "")}"
+                      data-alarm-status="${escapeHtml(row.monitoringStatus)}" data-eic="${escapeHtml(row.tagNumber)}">
+                      ${svg(actionIcon)}<span>${pending ? "查看申请" : "去" + action}</span></button>` : ""}
+                    <button class="btn" type="button" data-alarm-close>关闭</button>
+                    <button class="btn btn-primary" type="button" data-alarm-locate data-cabinet-id="${escapeHtml(cabinetId)}" data-code="${escapeHtml(row.assetCode)}"
+                      data-start-unit="${row.startUNumber}" data-reading="${escapeHtml(row.fromReading ? row.tagNumber : "")}">
+                      ${svg("M12 2v4m0 12v4M2 12h4m12 0h4M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0")}
+                      ${hasLampStates ? "灯带定位" : "机柜图定位"}</button>
+                  </div>
+                </dialog>
+              </template>`;
           }
 
           renderAssetDetectionAlarmHelp(label, index) {
@@ -57788,7 +58044,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
                 <div class="drawer-footer">
                   <button class="btn" type="button" data-action="close-requirement-user-story">关闭</button>
                   <button class="btn" type="button" data-action="open-ones-issue" data-id="${escapeHtml(requirement.ticketId || requirement.id)}">查看 ONES</button>
-                  <button class="btn btn-primary" type="button" data-action="locate-requirement-from-story" data-id="${escapeHtml(requirement.id)}">定位功能点</button>
+                  <button class="btn btn-primary" type="button" data-action="${requirement.primaryLocationId ? "locate-requirement-description-target" : "locate-requirement-from-story"}" data-location="${escapeHtml(requirement.primaryLocationId || "")}" data-id="${escapeHtml(requirement.id)}">定位功能点</button>
                 </div>
               </aside>
             `;
@@ -58672,6 +58928,123 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
         }
 
         class PrototypeApp {
+          openAlarmAction(dialog, control) {
+            const store = this.store;
+            const { alarmChange: assetId, alarmStatus: status, eic: label } = control.dataset;
+            const { action, viewId, enabled } = store.getAlarmRoute(status);
+            const pending = store.pendingAlarmAction(viewId, label, assetId);
+            if (pending) {
+              dialog.close();
+              store.openAlarmApproval(pending);
+              return;
+            }
+            const asset = store.getRowById(VIEW_IDS.IT_FACILITY, assetId);
+            const tag = asset && store.getAssetIotTag(assetId);
+            const unassigned = !assetId && action === "上架";
+            const observed = unassigned ? store.getAssetIotReadings().find(row => row.label === label) : tag?.observedPosition;
+            const source = tag?.expectedPosition;
+            const offShelf = action === "下架";
+            if (!viewId || (!unassigned && (!tag || tag.label !== label || tag.alarmStatus !== status)) ||
+                (action !== "上架" && !source) || (!offShelf && !observed)) {
+              dialog.close();
+              store.pushToast("暂不能" + action, "设备或标签状态已变化，请重新核对告警。", "warning");
+              return;
+            }
+            const body = dialog.querySelector(".cabinet-alarm-body");
+            const footer = dialog.querySelector(".cabinet-alarm-footer");
+            const title = dialog.querySelector(".cabinet-alarm-heading strong");
+            const original = { body: [...body.childNodes], footer: [...footer.childNodes] };
+            const short = p => cabinetDisplay.compactU(this.renderer.formatAlarmU(p));
+            const options = (rows, display) => rows.map(row =>
+              `<option value="${escapeHtml(row.id)}">${escapeHtml(display(row))}</option>`).join("");
+            const idleAssets = unassigned ? store.getAssetIotRows("tag").filter(row =>
+              row.assetStatus === "空闲" && !store.state.data.assetIotBindings.tag[row.id]) : [];
+            const selectDevice = unassigned ? `
+              <label for="alarmTargetDevice">上架设备</label>
+              <select id="alarmTargetDevice" required>
+                <option value="">请选择已核实的空闲设备</option>
+                ${options(idleAssets, row => [row.name, row.assetCode, row.uHeight + "U"].join(" · "))}
+              </select>` : "";
+            const fields = offShelf ? `
+              <label for="alarmWarehouse">下架后位置</label>
+              <select id="alarmWarehouse" required>
+                <option value="">请选择实际接收库房</option>
+                ${store.alarmWarehouses().map(loc => `<option value="${escapeHtml(loc)}">${escapeHtml(loc.split(">").join(" > "))}</option>`).join("")}
+              </select>` : `
+              ${selectDevice}
+              <div><label for="alarmTargetCabinet">${action === "上架" ? "上架位置" : "新位置"}</label>
+                <button type="button" class="action-link" data-use-reading>使用现场位置</button></div>
+              <select id="alarmTargetCabinet" required>${options(store.getListRows(VIEW_IDS.CABINET), row => store.getCabinetPlacementPath(row, true))}</select>
+              <label for="alarmTargetUnit">开始 U 位</label>
+              <input id="alarmTargetUnit" type="number" required min="1" step="1" inputmode="numeric" />`;
+            const instruction = enabled ? "提交申请后进入 IT设备" + action + "审批页，提交时不修改台账。"
+              : "未启用" + action + "流程，提交后直接更新台账。";
+            title.textContent = "IT设备" + action + (enabled ? "申请" : "");
+            dialog.setAttribute("aria-label", title.textContent);
+            body.innerHTML = `
+              <div class="cabinet-alarm-name"><strong>${escapeHtml(asset?.name || "未关联设备")}</strong>${this.renderer.renderItIotStatusTag(status)}</div>
+              <div class="alarm-change-meta">${escapeHtml(asset ? [asset.assetCode, label, asset.uHeight + "U"].join("　·　") : "EIC 编码 " + label)}</div>
+              <div class="cabinet-alarm-positions">
+                <div><span>台账位置</span><strong title="${escapeHtml(asset?.assetLocation || "")}">${escapeHtml(source ? short(source) : asset?.assetLocation || "未关联设备")}</strong></div>
+                ${cabinetDisplay.svg("M3 12h18m-7-7 7 7-7 7")}
+                <div><span>现场位置</span><strong>${escapeHtml(observed ? short(observed) : "未检测到标签")}</strong></div>
+              </div>
+              <section class="alarm-change-form">${fields}</section>
+              <div class="alarm-change-tip">${offShelf ? "请确认设备已移回库房。" : unassigned ? "上架不会自动绑定 EIC，请核对设备和标签。" : ""}${instruction}</div>
+              <div class="alarm-change-feedback" role="alert" hidden></div>`;
+            footer.innerHTML = `<button type="button" class="btn" data-back-alarm>返回</button>
+              <button type="button" class="btn btn-primary" data-submit-alarm>${enabled ? "提交申请" : "直接提交"}</button>`;
+            const cabinet = body.querySelector("#alarmTargetCabinet");
+            const unit = body.querySelector("#alarmTargetUnit");
+            const warehouse = body.querySelector("#alarmWarehouse");
+            const device = body.querySelector("#alarmTargetDevice");
+            const submit = footer.querySelector("[data-submit-alarm]");
+            const message = body.querySelector(".alarm-change-feedback");
+            const warn = text => { message.hidden = !text; message.textContent = text; };
+            const check = () => {
+              const current = asset || idleAssets.find(row => row.id === device?.value);
+              const height = Number(current?.uHeight || 1);
+              const target = offShelf ? null : { cabinetId: cabinet.value, unit: unit.valueAsNumber, height };
+              const request = { assetId: current?.id, label, status, source, observed, unassigned, height, target,
+                warehouse: warehouse?.value || "", enabled };
+              const error = store.checkAlarmAction(request);
+              submit.disabled = !!error;
+              const different = target && (target.cabinetId !== observed.cabinetId || target.unit !== observed.unit);
+              warn(error || (different ? "所选位置与现场位置不同，提交后仍可能存在位置告警。" : ""));
+              return request;
+            };
+            const useSite = () => { cabinet.value = observed.cabinetId; unit.value = observed.unit; check(); };
+            const form = body.querySelector(".alarm-change-form");
+            form.onchange = check;
+            if (!offShelf) {
+              unit.oninput = check;
+              body.querySelector("[data-use-reading]").onclick = useSite;
+              useSite();
+            } else check();
+            if ((offShelf || unassigned) && (!unassigned || idleAssets.length)) warn("");
+            footer.querySelector("[data-back-alarm]").onclick = () => {
+              title.textContent = "告警详情";
+              dialog.setAttribute("aria-label", title.textContent);
+              body.replaceChildren(...original.body);
+              footer.replaceChildren(...original.footer);
+              control.focus();
+            };
+            submit.onclick = () => {
+              const request = check();
+              if (submit.disabled) return;
+              submit.disabled = true;
+              const error = store.submitAlarmAction(request);
+              if (error) {
+                warn(error);
+                submit.disabled = false;
+                return;
+              }
+              dialog.close();
+            };
+            body.scrollTop = 0;
+            (device || warehouse || cabinet).focus({ preventScroll: true });
+          }
+
           captureOperationUploadRows() {
             const operation = this.store.state.ui.operationPage;
             if (!operation) return;
@@ -58939,10 +59312,10 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
                   .find(button => button.dataset.value === value)?.focus({ preventScroll: true });
                 return;
               }
-              if (action === "toggle-cabinet-ledger-alarm-filter") {
+              if (action === "toggle-cabinet-ledger-device-filter") {
                 const status = actionTarget.dataset.value;
-                this.store.toggleCabinetLedgerAlarmFilter(status);
-                [...document.querySelectorAll('[data-action="toggle-cabinet-ledger-alarm-filter"]')]
+                this.store.toggleCabinetLedgerDeviceFilter(status);
+                [...document.querySelectorAll('[data-action="toggle-cabinet-ledger-device-filter"]')]
                   .find(button => button.dataset.value === status)?.focus({ preventScroll: true });
                 return;
               }
@@ -59601,7 +59974,7 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
                 return;
               }
               if (action === "locate-requirement-description-target") {
-                const keys = this.store.locateRequirementDescriptionTarget(actionTarget.dataset.location);
+                const keys = this.store.locateRequirementDescriptionTarget(actionTarget.dataset.location, actionTarget.dataset.id);
                 if (keys.length) {
                   requestAnimationFrame(() => {
                     const scopes = keys.map((key) => document.querySelector(`#content [data-asset-iot-annotation="${CSS.escape(key)}"]`)).filter(Boolean);
@@ -59764,7 +60137,12 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
                 document.body.append(dialog);
                 dialog.addEventListener("close", () => dialog.remove(), { once: true });
                 dialog.addEventListener("click", event => {
-                  const control = event.target.closest("[data-alarm-close], [data-alarm-locate]");
+                  const control = event.target.closest("[data-alarm-close], [data-alarm-locate], [data-alarm-change]");
+                  if (control?.hasAttribute("data-alarm-change")) {
+                    event.stopPropagation();
+                    this.openAlarmAction(dialog, control);
+                    return;
+                  }
                   if (!control) {
                     if (event.target !== dialog) return;
                     const rect = dialog.getBoundingClientRect();
@@ -59773,7 +60151,13 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
                   event.stopPropagation();
                   dialog.close();
                   if (control?.hasAttribute("data-alarm-locate")) {
-                    this.store.locateCabinetMountedDevice(control.dataset.code, Number(control.dataset.startUnit), control.dataset.reading);
+                    const { cabinetId, code, startUnit, reading } = control.dataset;
+                    if (cabinetId) {
+                      this.store.openDetailPage(VIEW_IDS.CABINET, cabinetId, { cabinetListGroup: "alarms" });
+                    }
+                    if (!this.store.locateCabinetMountedDevice(code, Number(startUnit), reading)) {
+                      this.store.pushToast("无法定位", "机柜位置或标签状态已变化，请重新核对告警。", "warning");
+                    }
                   }
                 });
                 dialog.showModal();
@@ -59789,10 +60173,6 @@ if(['category','quick','reset','display'].includes(a))state.topoReset=true;if(a=
                 if (option === "expand" && next?.getAttribute("aria-expanded") === "true") {
                   next.closest("tr")?.nextElementSibling?.scrollIntoView({ block: "nearest", inline: "nearest" });
                 }
-                return;
-              }
-              if (action === "open-asset-iot-alarm-advice") {
-                handleAlarmHelp(event);
                 return;
               }
               if (action === "open-it-asset-from-cabinet-detail") {
